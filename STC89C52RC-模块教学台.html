@@ -1,0 +1,1442 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>STC89C52RC 小白板 · 模块教学台</title>
+<style>
+  :root{color-scheme:light;--paper:#f8f8f4;--white:#fff;--ink:#192729;--muted:#4e6264;--line:#d6dfda;--green:#12654f;--pale:#e9f5ee;--hot:#a63825;--amber:#8e541b;--teal:#177376;--mono:Consolas,"SFMono-Regular",monospace}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.6 system-ui,"Microsoft YaHei","PingFang SC",sans-serif}
+  button,input,select{font:inherit}
+  button{cursor:pointer}
+  a{color:var(--green)}
+  button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--teal);outline-offset:3px}
+  .wrap{width:min(1220px,calc(100% - 48px));margin:auto}
+  header.top{border-bottom:1px solid var(--line)}
+  .brand{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:56px;flex-wrap:wrap}
+  .brand strong{display:flex;align-items:center;gap:9px;font-size:14px}
+  .brand svg{width:22px;height:22px;color:var(--green)}
+  code,.kicker,.tag,.volts,.label-mono,.mono{font-family:var(--mono)}
+  .tag{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+  nav.tabs{position:sticky;top:0;z-index:20;background:rgba(248,248,244,.97);border-bottom:1px solid var(--line)}
+  nav.tabs .wrap{display:flex;gap:2px;overflow-x:auto;padding-top:4px}
+  nav.tabs a{flex:0 0 auto;padding:9px 10px;font-size:13px;font-weight:700;color:var(--muted);text-decoration:none;border-bottom:3px solid transparent;white-space:nowrap}
+  nav.tabs a[aria-current=page]{color:var(--green);border-bottom-color:var(--green)}
+  nav.tabs a:hover{color:var(--green)}
+  main{padding:22px 0 48px}
+  h1,h2,h3,p{margin:0}
+  h1{font-size:31px;line-height:1.2;margin:2px 0 8px}
+  h2{font-size:19px;line-height:1.35}
+  h3{font-size:15px}
+  .intro{margin-bottom:18px}
+  .intro p,.sub,.fine,figcaption{color:var(--muted)}
+  .intro p+p{margin-top:8px}
+  .kicker{font-weight:700;font-size:12px;color:var(--green);letter-spacing:.04em}
+  .view{display:none}
+  .view.on{display:block;animation:fade .18s ease}
+  @keyframes fade{from{opacity:.35}to{opacity:1}}
+  .controls{display:flex;gap:14px 26px;flex-wrap:wrap;padding:11px 0;border-block:1px solid var(--line);margin-bottom:16px}
+  fieldset{border:0;padding:0;margin:0;min-width:0}
+  legend{font-weight:700;font-size:12px;margin-bottom:5px;padding:0}
+  .seg{display:inline-flex;flex-wrap:wrap;gap:2px;padding:3px;border:1px solid var(--line);border-radius:7px;background:#eef0ea}
+  .seg button{border:0;background:transparent;color:var(--muted);padding:6px 10px;border-radius:4px;font-size:13px;font-weight:700}
+  .seg button[aria-pressed=true]{background:var(--green);color:#fff}
+  .grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,330px);align-items:stretch;gap:15px}
+  .instrument{background:var(--white);border:1px solid var(--line);border-radius:8px;min-width:0}
+  .worktop,.meter-top{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:11px 15px;border-bottom:1px solid var(--line)}
+  .worktop label{font-size:12px;white-space:nowrap;display:flex;align-items:center;gap:5px;color:var(--muted)}
+  input{accent-color:var(--green)}
+  figure{margin:0}
+  .canvas{overflow:auto;background-color:#f6faf7;background-image:radial-gradient(#cfded4 .8px,transparent .8px);background-size:16px 16px}
+  .diagram{display:block;width:100%;height:auto;min-width:640px}
+  .diagram text{fill:var(--ink);font-size:14px;user-select:none}
+  .diagram .tiny{font-size:12px;fill:var(--muted)}
+  .diagram .big{font-weight:800;font-size:18px}
+  .diagram .box{fill:#fff;stroke:#b6c9be;stroke-width:1.5}
+  .diagram .chip{fill:#e4f0e8;stroke:#94b4a2}
+  .diagram .warnbox{fill:#fbf1e6;stroke:#d3ad84}
+  .diagram .wire{fill:none;stroke:#81958c;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+  .diagram .pin{fill:#81958c}
+  .diagram .flow,.diagram .trail{fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+  .diagram .flow{stroke-width:3;marker-end:url(#arrow)}
+  .diagram .trail{stroke:#fff;stroke-width:1.5;stroke-dasharray:2 12;animation:move 1s linear infinite;opacity:.85}
+  .diagram [hidden],g[hidden]{display:none !important}
+  .diagram .power{color:var(--hot)}.diagram .return{color:var(--teal)}.diagram .signal{color:var(--teal)}.diagram .charge{color:var(--amber)}
+  @keyframes move{to{stroke-dashoffset:-28}}
+  @media(prefers-reduced-motion:reduce){.diagram .trail{animation:none}}
+  figcaption{display:flex;gap:5px 13px;flex-wrap:wrap;padding:8px 14px;font-size:12px;border-top:1px solid var(--line)}
+  .key{white-space:nowrap}
+  .key b{margin-right:4px;font:700 15px var(--mono)}
+  .key .pos{color:var(--hot)}.key .neg{color:var(--teal)}.key .cap{color:var(--amber)}
+  .meter{display:flex;flex-direction:column}
+  .meter-body{padding:13px 15px 15px;display:grid;align-content:start;gap:11px}
+  .screen{border:1px solid #c7decf;border-radius:6px;background:var(--pale);color:#144b39;padding:10px 12px}
+  .screen span{display:block}
+  .volts{font-weight:800;font-size:29px;line-height:1.22;overflow-wrap:anywhere}
+  .terminal{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+  .dot{display:inline-block;width:8px;height:8px;margin-right:5px;border-radius:50%;background:#273232}
+  .dot.red{background:#a63825}.dot.amber{background:#c07a24}
+  .note{margin-top:auto;border-top:1px solid var(--line);padding:10px 15px;font-size:13px;background:#fbfcf8;border-radius:0 0 8px 8px}
+  .note strong{display:block;margin-bottom:2px}
+  .details{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:26px;margin-top:24px}
+  .details h2,.lesson h2{margin-bottom:8px}
+  table{width:100%;border-collapse:collapse;font-size:13px;text-align:left}
+  th,td{padding:6px;vertical-align:top;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+  th{color:var(--muted);font-size:12px;font-weight:700}
+  tr.on{background:var(--pale)}
+  .pick{border:0;padding:1px 2px;color:var(--green);background:transparent;text-align:left;font-weight:700}
+  .pick:hover{text-decoration:underline}
+  .lesson{border-top:1px solid var(--line);margin-top:22px;padding-top:16px}
+  .steps{margin:4px 0 10px;padding-left:23px}
+  .steps li+li{margin-top:6px}
+  .callout{padding:10px 12px;border-left:3px solid var(--amber);background:#f9eee1;margin-top:12px;font-size:14px}
+  .callout.green{border-left-color:var(--green);background:var(--pale)}
+  .callout.bad{border-left-color:var(--hot);background:#f7e3df}
+  details{border-block-start:1px solid var(--line);margin-top:16px;padding-top:10px}
+  summary{cursor:pointer;font-weight:700}
+  details p{margin-top:6px}
+  .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(235px,1fr));gap:12px;margin-top:16px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:8px;padding:12px 14px;text-decoration:none;color:inherit;display:block}
+  .card:hover{border-color:var(--green);box-shadow:0 2px 10px rgba(18,101,79,.09)}
+  .card em{display:block;font:700 13px var(--mono);color:var(--green);margin-bottom:5px;font-style:normal;letter-spacing:.02em}
+  .card b{display:block;font-size:14px;margin-bottom:3px}
+  .card span{font-size:13px;color:var(--muted)}
+  .kv{display:grid;grid-template-columns:auto 1fr;gap:5px 12px;font-size:13px;margin:0}
+  .kv dt{color:var(--muted)}
+  .kv dd{margin:0;font-weight:700;font-family:var(--mono)}
+  .status{font-size:12px;padding:1px 7px;border-radius:99px;background:var(--pale);color:var(--green);font-weight:700;display:inline-block}
+  .status.bad{background:#f7e3df;color:var(--hot)}
+  .status.warn{background:#f9eee1;color:var(--amber)}
+  pre.code{background:#1b2827;color:#dbe9e2;border-radius:8px;padding:12px 14px;overflow:auto;font:12.5px/1.6 var(--mono);margin:0}
+  pre.code .cm{color:#7fa895}
+  .log{font:12px/1.7 var(--mono);background:#fbfcf8;border:1px solid var(--line);border-radius:6px;padding:8px 10px;max-height:156px;overflow:auto}
+  .log div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .log .ok{color:var(--green)}
+  .bar{height:8px;border-radius:99px;background:#e7ece7;overflow:hidden}
+  .bar>i{display:block;height:100%;width:0;background:var(--green);transition:width .25s}
+  .bar>i.hot{background:var(--hot)}
+  .wave{width:100%;height:auto;display:block;background:#fbfcf8}
+  .wave text{font:11px var(--mono);fill:var(--muted)}
+  .wave .grid{stroke:#e3ebe5;stroke-width:1}
+  .badge{display:inline-block;font:700 11px var(--mono);padding:1px 6px;border-radius:4px;background:#eef0ea;color:var(--muted)}
+  .badge.g{background:var(--pale);color:var(--green)}
+  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .grow{flex:1 1 120px;min-width:110px}
+  @media(max-width:900px){.grid,.details{grid-template-columns:1fr}.meter{grid-row:2}.meter-body{grid-template-columns:minmax(160px,1fr) 1fr}.meter-body .explain{grid-column:1/-1}}
+  @media(max-width:540px){.wrap{width:calc(100% - 22px)}h1{font-size:26px}main{padding-top:16px}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap brand">
+  <strong><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="5.5" y="5.5" width="13" height="13" rx="2"/><path d="M9 2v3.5M15 2v3.5M9 18.5V22M15 18.5V22M2 9h3.5M2 15h3.5M18.5 9H22m-3.5 6H22m-10-6-2 3h4l-2 3"/></svg> 51 单片机 · 模块教学台</strong>
+  <span class="tag">STC89C52RC-40I-LQFP44 / U2 · 11.0592 MHz</span>
+</div></header>
+
+<nav class="tabs"><div class="wrap" id="tabs"></div></nav>
+
+<main class="wrap">
+
+<!-- ===== 视图：总览 ===== -->
+<section class="view" id="v-overview">
+  <div class="intro">
+    <span class="kicker">00 / 总览</span>
+    <h1>一块板子，九个模块，各管一段</h1>
+    <p>你原理图里的元件按功能能分成九块。下面每一块都能单独点开看演示，最后一块把它们串起来，跑一段真实代码，让灯按 1 秒亮灭。</p>
+    <p class="fine">顺序就是电流和信号的顺序：<strong>USB 进来 → 保险丝 → 开关 → 5V 总线</strong>，另一路降成 3.3V；<strong>电脑从 USB 进来 → CH340 → 串口 → 单片机</strong>；单片机要跑起来，还必须有<strong>复位</strong>和<strong>时钟</strong>，才有脚去<strong>驱动灯</strong>。</p>
+  </div>
+  <div class="cards" id="cardlist"></div>
+  <div class="lesson">
+    <h2>一眼看懂这块板</h2>
+    <ol class="steps">
+      <li><strong>电源链</strong>：Type-C 给 5V —— 自恢复保险丝 F1 兜底 —— 自锁开关 SW2 做总闸 —— VCC。</li>
+      <li><strong>两条支路</strong>：VCC 直接喂单片机；另一路经 AMS1117 降成 3.3V，给 CH340N 这类 3.3V 器件。</li>
+      <li><strong>程序怎么进去</strong>：电脑 USB → CH340N 转成 TTL 串口 → 单片机的 P3.0/P3.1。STC 是"冷启动"下载，要断电再上电。</li>
+      <li><strong>跑起来的三件套</strong>：5V 供电、RST 复位、11.0592 MHz 时钟。缺一样，程序都不动。</li>
+      <li><strong>输出</strong>：I/O 口往外送高低电平，灯、继电器、蜂鸣器都挂在这上面；板载 LED 不够用，就从排针引。</li>
+    </ol>
+    <div class="callout"><strong>先记住一句话：</strong>单片机不是"通电就干活"，而是"通电 → 复位 → 起振 → 从 0000H 取指令"这一串动作都成立，才开始跑你的代码。</div>
+  </div>
+</section>
+
+<!-- ===== 视图：电源输入 ===== -->
+<section class="view" id="v-power">
+  <div class="intro">
+    <span class="kicker">01 / 电源输入</span>
+    <h1>5V 怎么进到板子上</h1>
+    <p>这一段负责"把 USB 的电安全地送到板上"。三个元件分工明确：<strong>USB1</strong> 是插座，<strong>F1</strong> 是保险丝（出事就断），<strong>SW2</strong> 是总开关。旁边两颗 <strong>R2 / R4（5.1k）</strong> 不是摆设，它们是 Type-C 能不能给出 5V 的"敲门砖"。</p>
+  </div>
+  <div class="controls">
+    <fieldset><legend>USB 线</legend><div class="seg">
+      <button type="button" id="pw-usb" aria-pressed="true">已插入</button>
+    </div></fieldset>
+    <fieldset><legend>总开关 SW2</legend><div class="seg">
+      <button type="button" id="pw-sw" aria-pressed="true">已按下（通）</button>
+    </div></fieldset>
+    <fieldset><legend>捣个乱</legend><div class="seg">
+      <button type="button" id="pw-short" aria-pressed="false">模拟输出短路</button>
+    </div></fieldset>
+  </div>
+  <div class="grid">
+    <figure class="instrument">
+      <div class="worktop"><h2>供电路径</h2><label><input id="pw-anim" type="checkbox" checked> 动画</label></div>
+      <div class="canvas">
+        <svg class="diagram" viewBox="0 0 780 360" role="img" aria-label="USB 正极经保险丝 F1 和自锁开关 SW2 到达 VCC，地线回到 USB 负极">
+          <defs><marker id="arrow" markerWidth="11" markerHeight="11" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L9 5L0 10Z" fill="context-stroke"/></marker></defs>
+          <rect class="box" x="28" y="70" width="86" height="180" rx="6"/>
+          <rect class="box" x="168" y="88" width="62" height="30" rx="5"/>
+          <rect class="box" x="286" y="88" width="72" height="30" rx="5"/>
+          <path class="wire" d="M114 103H168M230 103H286M358 103H700"/>
+          <path class="wire" d="M114 220V310H700"/>
+          <path class="wire" d="M470 103V160M470 180V310M560 103V160M560 180V310"/>
+          <path d="M452 160H488M452 180H488M542 160H578M542 180H578" fill="none" stroke="#81958c" stroke-width="2.4"/>
+          <g id="pw-flow" class="power">
+            <path class="flow" d="M116 103H162M238 103H280M364 103H694"/>
+            <path class="trail" d="M116 103H162M238 103H280M364 103H694"/>
+          </g>
+          <g id="pw-return" class="return">
+            <path class="flow" d="M690 310H120M118 304V228"/>
+            <path class="trail" d="M690 310H120M118 304V228"/>
+          </g>
+          <g id="pw-charge" class="charge" hidden>
+            <path class="flow" d="M470 188V306M560 188V306"/>
+            <path class="trail" d="M470 188V306M560 188V306"/>
+          </g>
+          <g class="label-mono">
+            <text x="71" y="140" text-anchor="middle" class="big">USB1</text>
+            <text x="71" y="162" text-anchor="middle" class="tiny">Type-C 16P</text>
+            <text x="96" y="98">+</text><text x="78" y="238">−</text>
+            <text x="199" y="72" text-anchor="middle">F1</text>
+            <text x="199" y="54" text-anchor="middle" class="tiny">自恢复保险丝 0.5A</text>
+            <text x="322" y="72" text-anchor="middle">SW2</text>
+            <text x="322" y="140" text-anchor="middle" class="tiny" id="pw-swlabel">已导通</text>
+            <text x="630" y="70" text-anchor="middle" class="big">VCC</text>
+            <text x="630" y="88" text-anchor="middle" class="tiny">5V 总线</text>
+            <text x="448" y="240" text-anchor="end" class="tiny">C1 / C6 去耦</text>
+            <text x="664" y="332" text-anchor="middle" class="tiny">GND</text>
+            <text x="330" y="332" text-anchor="middle" class="tiny">地线回到 USB 负极</text>
+          </g>
+          <g id="pw-cc" class="label-mono"><text x="150" y="286" text-anchor="middle" class="tiny" visibility="hidden">CC</text></g>
+        </svg>
+      </div>
+      <figcaption><span class="key"><b class="pos">→</b>供电</span><span class="key"><b class="neg">→</b>回流</span><span>箭头只是示意方向；R2 / R4 各 5.1k 把 CC 拉低，是在告诉充电器"我要电"。</span></figcaption>
+    </figure>
+    <section class="instrument meter">
+      <div class="meter-top"><h2>板上读数</h2><span class="tag">DC</span></div>
+      <div class="meter-body">
+        <div class="screen"><span class="tag">VCC 对 GND</span><span class="volts" id="pw-vcc">约 5.0 V</span></div>
+        <dl class="kv">
+          <dt>总电流</dt><dd id="pw-cur">约 12 mA</dd>
+          <dt>F1 状态</dt><dd id="pw-fuse">正常导通</dd>
+          <dt>CC 下拉</dt><dd>2 × 5.1k ✓</dd>
+        </dl>
+        <p class="explain fine" id="pw-explain">电脑已经认出这是个"要吃电的从设备"，愿意给 5V。</p>
+      </div>
+      <div class="note"><strong id="pw-title">通路正常</strong><span id="pw-text">5V 从 USB 正极出发，经保险丝、开关，来到 VCC 节点；地线同时回得去，回路才算成立。</span></div>
+    </section>
+  </div>
+  <div class="details">
+    <section>
+      <h2>这三个元件为什么这么排</h2>
+      <table><thead><tr><th scope="col">元件</th><th scope="col">干什么</th><th scope="col">不装会怎样</th></tr></thead><tbody>
+        <tr><td><b>USB1</b> Type-C 16P</td><td>插座 + 5V 输入；CC1/CC2 经 5.1k 下拉到地</td><td>不接 5.1k，很多充电头根本不输出电压</td></tr>
+        <tr><td><b>F1</b> JK-nSMD050-30</td><td>0.5A 自恢复保险丝，短路时发热断开，凉了自己恢复</td><td>板上有短路就直接烧线或烧电脑 USB 口</td></tr>
+        <tr><td><b>SW2</b> PS-5850A</td><td>自锁开关，按一下锁住、再按弹起，等于总闸</td><td>插着线板子就一直带电，下载时不方便"冷启动"</td></tr>
+      </tbody></table>
+      <div class="callout green"><strong>为什么开关在保险丝后面？</strong>开关只控制"板子用不用电"，保险丝要保护<strong>整条线</strong>，所以它得站在最前面。顺序颠倒，开关到保险丝这段就没有保护了。</div>
+    </section>
+    <section>
+      <h2>动手时最容易踩的三个坑</h2>
+      <ol class="steps">
+        <li><strong>用只有两根线的"充电线"</strong>：能供电，但 D+/D− 没接，电脑永远看不到串口，程序烧不进去。换一根数据线就好。</li>
+        <li><strong>Type-C 焊反/虚焊</strong>：CC 脚一旦没连上，表现就是"插上没反应"，不是芯片坏。</li>
+        <li><strong>把保险丝当开关反复用</strong>：PTC 是靠发热动作的，反复顶它寿命会变短。真正的总闸是 SW2。</li>
+      </ol>
+      <details>
+        <summary>保险丝为什么能"自己恢复"？</summary>
+        <p>它内部是一块高分子 PTC 材料：正常时电阻很小；电流过大就发热、膨胀、电阻暴涨，把电流掐断。温度降下来又缩回去。所以它动作<strong>慢</strong>，是兜底，不是精密保护。</p>
+      </details>
+    </section>
+  </div>
+</section>
+
+<!-- ===== 视图：3.3V 稳压 ===== -->
+<section class="view" id="v-reg">
+  <div class="intro">
+    <span class="kicker">02 / 5V 降 3.3V</span>
+    <h1>为什么板上还要一路 3.3V</h1>
+    <p>单片机和排针吃 5V，但 CH340N 这类 USB 器件按 3.3V 设计更稳。<strong>Q1（AMS1117-3.3）</strong>就是那个"降压的水龙头"：进 5V，出 3.3V，多的 1.7V 全部变成热。</p>
+  </div>
+  <div class="controls">
+    <fieldset><legend>3.3V 这一路带多大负载</legend>
+      <div class="row"><input class="grow" id="rg-load" type="range" min="0" max="800" step="10" value="150" aria-label="3.3V 负载电流（毫安）"><span class="mono" id="rg-loadout">150 mA</span></div>
+    </fieldset>
+  </div>
+  <div class="grid">
+    <figure class="instrument">
+      <div class="worktop"><h2>线性稳压这一路</h2><span class="tag">Q1 AMS1117-3.3</span></div>
+      <div class="canvas">
+        <svg class="diagram" viewBox="0 0 780 300" role="img" aria-label="5V 经 AMS1117 降为 3.3V，输入输出各有电容，多余电压变成热量">
+          <rect class="box" x="40" y="112" width="104" height="70" rx="6"/>
+          <rect class="box chip" x="300" y="96" width="150" height="108" rx="6"/>
+          <rect class="box" x="600" y="112" width="120" height="70" rx="6"/>
+          <path class="wire" d="M144 147H300M450 147H600"/>
+          <path class="wire" d="M92 182V262M665 182V262M30 262H740"/>
+          <path class="wire" d="M250 147V186M250 206V262M500 147V186M500 206V262"/>
+          <path d="M232 186H268M232 206H268M482 186H518M482 206H518" fill="none" stroke="#81958c" stroke-width="2.4"/>
+          <g id="rg-heatflow" class="charge">
+            <path class="flow" d="M375 92V48"/>
+            <path class="trail" d="M375 92V48"/>
+          </g>
+          <g class="label-mono">
+            <text x="92" y="140" text-anchor="middle" class="big">VCC</text>
+            <text x="92" y="162" text-anchor="middle" class="tiny">5V 输入</text>
+            <text x="375" y="132" text-anchor="middle" class="big">AMS1117</text>
+            <text x="375" y="152" text-anchor="middle" class="tiny">3.3V 固定输出</text>
+            <text x="375" y="180" text-anchor="middle" class="tiny">多余 1.7V 变成热</text>
+            <text x="660" y="140" text-anchor="middle" class="big">3V3</text>
+            <text x="660" y="162" text-anchor="middle" class="tiny">给 CH340N 等</text>
+            <text x="226" y="190" text-anchor="end" class="tiny">C3 10µF</text>
+            <text x="524" y="190" class="tiny">C4 100nF</text>
+            <text x="375" y="34" text-anchor="middle" class="tiny" id="rg-heatlabel">发热 ≈ 0.26 W</text>
+            <text x="740" y="284" text-anchor="end" class="tiny">GND（散热也靠这块铜）</text>
+          </g>
+        </svg>
+      </div>
+      <figcaption><span class="key"><b class="cap">↑</b>变成热量的那部分</span><span>线性稳压＝把多出来的电压"当电阻烧掉"。</span></figcaption>
+    </figure>
+    <section class="instrument meter">
+      <div class="meter-top"><h2>这一路的状态</h2><span class="tag">LDO</span></div>
+      <div class="meter-body">
+        <div class="screen"><span class="tag">3V3 输出</span><span class="volts" id="rg-out">3.30 V</span></div>
+        <dl class="kv">
+          <dt>压差</dt><dd>1.70 V</dd>
+          <dt>发热</dt><dd id="rg-heat">0.26 W</dd>
+          <dt>估计温升</dt><dd id="rg-temp">约 +13 ℃</dd>
+        </dl>
+        <div class="bar"><i id="rg-bar"></i></div>
+        <p class="explain fine" id="rg-explain">150 mA 时芯片自己吃掉 0.26 W，摸上去温温的，正常。</p>
+      </div>
+      <div class="note"><strong id="rg-title">稳稳的 3.3V</strong><span id="rg-text">只要输入高于 4.4V 左右，输出就钉在 3.3V；低了就跟不上了。</span></div>
+    </section>
+  </div>
+  <div class="details">
+    <section>
+      <h2>算一遍就明白为什么它会烫</h2>
+      <p class="fine">线性稳压的输入电流≈输出电流，多出来的电压全落在芯片上变成热：</p>
+      <p class="mono" style="margin:8px 0">P = (5V − 3.3V) × I</p>
+      <ol class="steps">
+        <li>150 mA → 1.7 × 0.15 = <strong>0.26 W</strong>，SOT-223 封装大约升十几度，温热。</li>
+        <li>500 mA → <strong>0.85 W</strong>，明显发烫，但仍能用。</li>
+        <li>800 mA → <strong>1.36 W</strong>，没有足够铺铜散热就会触发热保护、输出往下掉。</li>
+      </ol>
+      <div class="callout"><strong>所以：</strong>3.3V 这一路只带小负载（CH340N 几十毫安）。要是想拿它带大电流的外设，得换开关电源（DC-DC），不能硬扛 1117。</div>
+    </section>
+    <section>
+      <h2>旁边两颗电容在干嘛</h2>
+      <ul class="steps">
+        <li><strong>C3（10µF）</strong>在输入端：1117 离电源远的时候防止输入瞬间塌陷，抑制自激。</li>
+        <li><strong>C4（100nF）</strong>在输出端：滤高频毛刺。1117 这类老 LDO 对输出电容的 ESR 有要求，一般还要配 10µF 以上。</li>
+      </ul>
+      <div class="callout bad"><strong>一个新手常见错误：</strong>把 AMS1117 的 3.3V 直接接到单片机的 VCC 上"省电"。STC89C52RC 是 5V 器件，3.3V 带不动它的下载和 IO 电平，会各种玄学故障。</div>
+    </section>
+  </div>
+</section>
+
+<!-- ===== 视图：USB 转串口 ===== -->
+<section class="view" id="v-uart">
+  <div class="intro">
+    <span class="kicker">03 / USB 转串口</span>
+    <h1>电脑上没有串口，程序怎么进去</h1>
+    <p>电脑只有 USB，单片机只认 TTL 串口。<strong>U1（CH340N）</strong>就是中间的翻译：USB 的 D+/D− 进去，TXD/RXD 出来，两边电平对上，电脑就"看见"了一个 COM 口。旁边的 <strong>RTS</strong> 用来配合做一键下载。</p>
+  </div>
+  <div class="controls">
+    <fieldset><legend>下载流程演示</legend><div class="seg">
+      <button type="button" id="ua-play" aria-pressed="false">▶ 播放一次下载</button>
+      <button type="button" id="ua-step" aria-pressed="false">单步</button>
+    </div></fieldset>
+    <fieldset><legend>看不懂时</legend><div class="seg">
+      <button type="button" id="ua-hint" aria-pressed="false">展开名词解释</button>
+    </div></fieldset>
+  </div>
+  <div class="grid">
+    <figure class="instrument">
+      <div class="worktop"><h2>数据走的路</h2><span class="tag" id="ua-phase">待机</span></div>
+      <div class="canvas">
+        <svg class="diagram" viewBox="0 0 780 320" role="img" aria-label="电脑经 USB 到 CH340N，再经 TXD RXD 到单片机">
+          <rect class="box" x="26" y="96" width="112" height="112" rx="6"/>
+          <rect class="box chip" x="250" y="86" width="150" height="140" rx="6"/>
+          <rect class="box chip" x="560" y="76" width="150" height="160" rx="6"/>
+          <path class="wire" d="M138 126H250M138 178H250M400 126H560M400 178H560"/>
+          <path class="wire" d="M250 200H206V266H635V236" stroke-dasharray="4 4"/>
+          <g class="label-mono">
+            <text x="82" y="130" text-anchor="middle" class="big">电脑</text>
+            <text x="82" y="152" text-anchor="middle" class="tiny">USB 主机</text>
+            <text x="82" y="176" text-anchor="middle" class="tiny">装 CH340 驱动</text>
+            <text x="325" y="118" text-anchor="middle" class="big">CH340N</text>
+            <text x="325" y="140" text-anchor="middle" class="tiny">USB ⇄ TTL</text>
+            <text x="325" y="206" text-anchor="middle" class="tiny">RTS</text>
+            <text x="635" y="110" text-anchor="middle" class="big">U2</text>
+            <text x="635" y="132" text-anchor="middle" class="tiny">STC89C52RC</text>
+            <text x="635" y="156" text-anchor="middle" class="tiny">P3.0 = RXD</text>
+            <text x="635" y="176" text-anchor="middle" class="tiny">P3.1 = TXD</text>
+            <text x="475" y="120" text-anchor="middle" class="tiny">RXD</text>
+            <text x="475" y="172" text-anchor="middle" class="tiny">TXD</text>
+            <text x="300" y="296" text-anchor="middle" class="tiny">RTS → 复位/下载小电路（板上 Q3 那一组）</text>
+            <text x="194" y="120" text-anchor="middle" class="tiny">D−</text>
+            <text x="194" y="172" text-anchor="middle" class="tiny">D+</text>
+          </g>
+          <g id="ua-flow1" class="signal" hidden>
+            <path class="flow" d="M142 126H244"/>
+            <path class="trail" d="M142 126H244"/>
+          </g>
+          <g id="ua-flow2" class="signal" hidden>
+            <path class="flow" d="M404 126H554"/>
+            <path class="trail" d="M404 126H554"/>
+          </g>
+          <g id="ua-flow3" class="signal" hidden>
+            <path class="flow" d="M554 178H404"/>
+            <path class="trail" d="M554 178H404"/>
+          </g>
+          <g id="ua-flow4" class="signal" hidden>
+            <path class="flow" d="M244 178H142"/>
+            <path class="trail" d="M244 178H142"/>
+          </g>
+          <g id="ua-rts" class="charge" hidden>
+            <path class="flow" d="M246 206H214V260H628"/>
+            <path class="trail" d="M246 206H214V260H628"/>
+          </g>
+        </svg>
+      </div>
+      <figcaption><span class="key"><b class="neg">→</b>数据流</span><span>绿色是信号，不是电流方向。</span></figcaption>
+    </figure>
+    <section class="instrument meter">
+      <div class="meter-top"><h2>下载过程</h2><span class="tag">STC ISP</span></div>
+      <div class="meter-body">
+        <div class="log" id="ua-log"><div>等待操作…</div></div>
+        <p class="explain fine" id="ua-explain">点"播放一次下载"，看程序从电脑搬进单片机要经过哪几步。</p>
+      </div>
+      <div class="note"><strong id="ua-title">为什么总要"断电再上电"</strong><span id="ua-text">STC 的引导程序只在上电那一瞬间检查串口，运行起来就不理你了。所以下载器会先拉 RTS 让板子复位，或提示你手动关一下开关。</span></div>
+    </section>
+  </div>
+  <div class="details">
+    <section>
+      <h2>四个名词，一句话讲完</h2>
+      <dl class="kv" style="gap:9px 14px">
+        <dt>USB</dt><dd style="font-family:inherit;font-weight:400">电脑的通用口，四根线：5V、GND、D+、D−</dd>
+        <dt>TTL 串口</dt><dd style="font-family:inherit;font-weight:400">两根线就够：一根发（TXD）、一根收（RXD），电平是 0V/5V</dd>
+        <dt>CH340N</dt><dd style="font-family:inherit;font-weight:400">把 USB 协议翻译成 TTL 串口的芯片，内置时钟，外围只要几颗电容</dd>
+        <dt>RTS</dt><dd style="font-family:inherit;font-weight:400">一条"我要说话"的控制线，下载器用它拽一下复位脚，实现一键下载</dd>
+      </dl>
+      <div class="callout"><strong>注意接线是交叉的：</strong>CH340 的 TXD 接单片机 P3.0（RXD），CH340 的 RXD 接单片机 P3.1（TXD）。同名对接会一句都收不到。</div>
+    </section>
+    <section>
+      <h2>下载失败的排查顺序</h2>
+      <ol class="steps">
+        <li>设备管理器里有没有 COM 口？没有 → 线是充电线、驱动没装、或 USB 焊接问题。</li>
+        <li>有 COM 口但一直"正在检测目标单片机" → 检查 TXD/RXD 是否交叉、P3.0/P3.1 是否被别的电路占着。</li>
+        <li>还是不行，就手动冷启动：点下载 → 关 SW2 → 等 1 秒 → 打开 SW2。</li>
+        <li>下载时别用 P3.0/P3.1 干别的事，这两根脚是下载通道。</li>
+      </ol>
+      <div class="callout bad"><strong>你板子上这一片要自己核对：</strong>Q3 有两颗、R8 有 47k 和 10k 两个不同阻值却同号，说明这块小电路还没整理干净。飞线前先在 EDA 里逐个点开看清楚，别照着我这页猜。</div>
+    </section>
+  </div>
+</section>
+
+<!-- ===== 视图：复位 ===== -->
+<section class="view" id="v-reset">
+  <div class="intro">
+    <span class="kicker">04 / 复位电路</span>
+    <h1>RST 上的那根"抬一下"</h1>
+    <p>51 的复位是<strong>高电平有效</strong>：RST 脚被拉到 5V 并保持两个机器周期以上，单片机就回到起点、程序从头跑。板上用 <strong>SW1 + C1（10µF）+ R5（10k）</strong>做这件事：上电自动复位一次，按下按键手动复位。</p>
+  </div>
+  <div class="controls">
+    <fieldset><legend>操作</legend><div class="seg">
+      <button type="button" id="rs-power" aria-pressed="true">上电</button>
+      <button type="button" id="rs-hold" aria-pressed="false">按住 SW1 复位</button>
+    </div></fieldset>
+    <fieldset><legend>时间轴</legend><div class="seg">
+      <button type="button" id="rs-replay" aria-pressed="false">↻ 重放上电过程</button>
+    </div></fieldset>
+  </div>
+  <div class="grid">
+    <figure class="instrument">
+      <div class="worktop"><h2>RST 电压怎么变</h2><span class="tag">0 – 5V</span></div>
+      <div class="canvas" style="padding:8px 10px 2px">
+        <svg class="wave" id="rs-wave" viewBox="0 0 780 300" role="img" aria-label="上电后 RST 先高再缓降，按复位键时再次升到 5V"></svg>
+      </div>
+      <figcaption><span class="key"><b style="color:var(--hot)">━</b>RST 电压</span><span class="key"><b style="color:var(--muted)">┈</b>复位门槛（约 1.5V）</span><span>曲线按 RC 充放电画的，不按比例。</span></figcaption>
+    </figure>
+    <section class="instrument meter">
+      <div class="meter-top"><h2>此刻状态</h2><span class="tag" id="rs-state">运行中</span></div>
+      <div class="meter-body">
+        <div class="screen"><span class="tag">RST 对地</span><span class="volts" id="rs-volts">0.00 V</span></div>
+        <dl class="kv">
+          <dt>RC 常数</dt><dd>10k × 10µF = 0.1 s</dd>
+          <dt>高电平持续</dt><dd id="rs-dur">约 120 ms</dd>
+          <dt>单片机</dt><dd id="rs-mcu">已启动</dd>
+        </dl>
+        <p class="explain fine" id="rs-explain">电容充好电以后，RST 被 10k 电阻稳稳拉到 0V，程序正常跑。</p>
+      </div>
+      <div class="note"><strong id="rs-title">复位就是"重新开始"</strong><span id="rs-text">不是清零内存，是把 PC 拉回 0000H、寄存器回到默认值，然后重新执行你的 main。</span></div>
+    </section>
+  </div>
+  <div class="details">
+    <section>
+      <h2>上电那 120 毫秒发生了什么</h2>
+      <ol class="steps">
+        <li>刚上电，C1 两端电压是 0，等于一根导线，RST 直接接到 VCC → <strong>RST 高</strong>。</li>
+        <li>5V 通过 10k 给 C1 充电，RST 电压按指数往下掉：<span class="mono">V = 5 × e^(−t / 0.1s)</span>。</li>
+        <li>掉到门槛（约 1.5V）以下就算复位结束，时间约 <span class="mono">0.1 × ln(5/1.5) ≈ 120 ms</span>。</li>
+        <li>之后 RST 稳定在 0V，程序自由运行；按下 SW1 等于把 C1 短路放电，RST 立刻又回到 5V，松手再充一次。</li>
+      </ol>
+      <div class="callout"><strong>为什么不用 100µF？</strong>电容越大复位越"久"。太大会出现"下载一直失败""程序启动慢半拍"，太小又抗不住电源抖动。10µF + 10k 是几十年验证过的经典值。</div>
+    </section>
+    <section>
+      <h2>跟你这块板的对应关系</h2>
+      <table><thead><tr><th scope="col">位号</th><th scope="col">型号</th><th scope="col">作用</th></tr></thead><tbody>
+        <tr><td>SW1</td><td>TS-1101-C-W 轻触</td><td>手动复位，按下把 RST 拉高</td></tr>
+        <tr><td>C1</td><td>10µF（0805/1206）</td><td>上电瞬间把 RST 顶到 5V</td></tr>
+        <tr><td>R5</td><td>10k</td><td>把 RST 平时拉回 0V</td></tr>
+      </tbody></table>
+      <div class="callout bad"><strong>顺手发现：</strong>原理图里有两个位号都叫 C1（10µF），一个在复位这边，一个在电源那边。打板前用 EDA 的"重新编号"功能跑一遍，PCB 上才不会有歧义。</div>
+    </section>
+  </div>
+</section>
+
+<!-- ===== 视图：时钟 ===== -->
+<section class="view" id="v-clock">
+  <div class="intro">
+    <span class="kicker">05 / 时钟</span>
+    <h1>心脏：11.0592 MHz 怎么变成 1.085 微秒</h1>
+    <p>单片机内部是一条流水线，什么时候取指令、什么时候加一，全靠时钟打拍子。<strong>X1（11.0592MHz 无源晶振）+ C11/C12（20pF）</strong>就是心跳源；12 分频后得到一个机器周期。</p>
+  </div>
+  <div class="controls">
+    <fieldset><legend>换成哪颗晶振</legend><div class="seg">
+      <button type="button" data-freq="11.0592" aria-pressed="true">11.0592 MHz</button>
+      <button type="button" data-freq="12" aria-pressed="false">12 MHz</button>
+    </div></fieldset>
+  </div>
+  <div class="grid">
+    <figure class="instrument">
+      <div class="worktop"><h2>时钟与分频</h2><span class="tag" id="ck-tag">11.0592 MHz</span></div>
+      <div class="canvas" style="padding:10px 12px 4px">
+        <svg class="wave" id="ck-wave" viewBox="0 0 780 270" role="img" aria-label="晶振正弦波经十二分频得到机器周期"></svg>
+      </div>
+      <figcaption><span class="key"><b style="color:var(--teal)">∿</b>晶振振荡</span><span class="key"><b style="color:var(--green)">⊓</b>机器周期</span><span>频率画低了才看得见，实际每秒 1100 多万次。</span></figcaption>
+    </figure>
+    <section class="instrument meter">
+      <div class="meter-top"><h2>换算结果</h2><span class="tag">12T</span></div>
+      <div class="meter-body">
+        <div class="screen"><span class="tag">一个机器周期</span><span class="volts" id="ck-mc">1.0851 µs</span></div>
+        <dl class="kv">
+          <dt>每秒机器周期</dt><dd id="ck-mps">921 600 次</dd>
+          <dt>定时器 50ms 计数值</dt><dd id="ck-count">46 080</dd>
+          <dt>TH0 / TL0</dt><dd id="ck-th">0x4C / 0x00</dd>
+          <dt>9600 波特率误差</dt><dd id="ck-baud">0 %</dd>
+        </dl>
+        <p class="explain fine" id="ck-explain">11.0592M 是 9600×1152，正好整除，串口零误差。这就是老开发板都用它的原因。</p>
+      </div>
+      <div class="note"><strong id="ck-title">为什么不是 12 MHz</strong><span id="ck-text">12MHz 算机器周期好看（整整 1µs），但 9600 波特率会差 8.5%，串口偶尔乱码。</span></div>
+    </section>
+  </div>
+  <div class="details">
+    <section>
+      <h2>三个数字记住就够</h2>
+      <ul class="steps">
+        <li><strong>12 分频</strong>：STC89C52RC 默认 12T 模式，12 个晶振周期 = 1 个机器周期。</li>
+        <li><strong>1.0851 µs</strong>：11.0592MHz 下的机器周期，你的 <code>_nop_()</code>、一条 <code>DJNZ</code> 都按它算。</li>
+        <li><strong>1 秒</strong>：需要约 921 600 个机器周期。定时器一次最多数 65536，所以要中断多次。</li>
+      </ul>
+      <div class="callout green"><strong>换算套路：</strong>要 50ms 就数 46080 个（50ms ÷ 1.0851µs），装初值 65536 − 46080 = 19456 = 0x4C00。做 1 秒就让它中断 20 次。</div>
+    </section>
+    <section>
+      <h2>晶振周边的讲究</h2>
+      <ol class="steps">
+        <li><strong>两颗 20pF 不是可有可无</strong>：它们帮晶振找相位、稳定起振。容值要按晶振规格给的负载电容来配。</li>
+        <li><strong>走线越短越好</strong>：晶振紧贴 XTAL1/XTAL2，别从下面穿信号线。</li>
+        <li><strong>万用表测不出来</strong>：表笔电容就可能把振荡压停。要看得用示波器或频率计。</li>
+        <li>不起振的典型症状：程序完全不动、串口一个字都不回。</li>
+      </ol>
+    </section>
+  </div>
+</section>
+
+<!-- ===== 视图：I/O 与 LED ===== -->
+<section class="view" id="v-io">
+  <div class="intro">
+    <span class="kicker">06 / I/O 与灯</span>
+    <h1>写个 0，灯就亮了</h1>
+    <p>51 的 I/O 是"<strong>灌电流强、拉电流弱</strong>"：往外吐电流没劲，往里吸电流很有力。所以灯一般接成 <strong>VCC → 限流电阻 → LED → 单片机脚</strong>，脚输出低电平时灯才亮。</p>
+  </div>
+  <div class="controls">
+    <fieldset><legend>程序里写什么</legend><div class="seg">
+      <button type="button" data-write="0" aria-pressed="true">P1.0 = 0</button>
+      <button type="button" data-write="1" aria-pressed="false">P1.0 = 1</button>
+    </div></fieldset>
+    <fieldset><legend>限流电阻</legend><div class="seg">
+      <button type="button" data-r="1000" aria-pressed="true">1 kΩ</button>
+      <button type="button" data-r="330" aria-pressed="false">330 Ω</button>
+      <button type="button" data-r="220" aria-pressed="false">220 Ω</button>
+    </div></fieldset>
+  </div>
+  <div class="grid">
+    <figure class="instrument">
+      <div class="worktop"><h2>一颗灯怎么接</h2><span class="tag" id="io-tag">灌电流点亮</span></div>
+      <div class="canvas">
+        <svg class="diagram" viewBox="0 0 780 330" role="img" aria-label="VCC 经电阻和 LED 接到单片机 P1.0，输出低电平时电流灌入芯片">
+          <rect class="box chip" x="520" y="70" width="180" height="190" rx="6"/>
+          <path class="wire" d="M150 44H600V70"/>
+          <path class="wire" d="M250 44V96M250 116V150M250 180V226M250 226H520"/>
+          <rect class="box" x="228" y="96" width="44" height="20" rx="3"/>
+          <circle id="io-led" cx="250" cy="165" r="14" fill="#e6d7d5" stroke="#b08b87" stroke-width="2"/>
+          <g class="label-mono">
+            <text x="150" y="36">VCC 5V</text>
+            <text x="292" y="111">R1 1kΩ</text>
+            <text x="286" y="170" id="io-ledlabel">LED</text>
+            <text x="610" y="110" text-anchor="middle" class="big">U2</text>
+            <text x="610" y="132" text-anchor="middle" class="tiny">STC89C52RC</text>
+            <text x="610" y="230" text-anchor="middle" class="tiny">P1.0（脚 1）</text>
+            <text x="350" y="252" text-anchor="middle" class="tiny">脚内部把这个点拉到 0V，电流就被"吸"进去了</text>
+          </g>
+          <g id="io-flow" class="power">
+            <path class="flow" d="M250 50V90M250 122V146M250 184V222H512"/>
+            <path class="trail" d="M250 50V90M250 122V146M250 184V222H512"/>
+          </g>
+          <g id="io-nofow" class="return" hidden>
+            <path class="flow" d="M250 60V88" opacity=".25"/>
+          </g>
+        </svg>
+      </div>
+      <figcaption><span class="key"><b class="pos">→</b>电流方向</span><span>灯亮时电流从 VCC 流向单片机脚，再经内部到 GND。</span></figcaption>
+    </figure>
+    <section class="instrument meter">
+      <div class="meter-top"><h2>算一算</h2><span class="tag">DC</span></div>
+      <div class="meter-body">
+        <div class="screen"><span class="tag">P1.0 电平 / 灯电流</span><span class="volts" id="io-read">0.20 V · 2.80 mA</span></div>
+        <dl class="kv">
+          <dt>LED 压降</dt><dd>约 2.0 V（红）</dd>
+          <dt>电阻压降</dt><dd id="io-vr">2.80 V</dd>
+          <dt>灯</dt><dd id="io-state">亮</dd>
+        </dl>
+        <p class="explain fine" id="io-explain">(5 − 2.0 − 0.2) ÷ 1000 = 2.8 mA，灯珠够亮又不伤脚。</p>
+      </div>
+      <div class="note"><strong id="io-title">低电平点亮</strong><span id="io-text">写 0 时脚被拉到 0.2V 左右，两端有压差，电流灌进芯片，灯亮。</span></div>
+    </section>
+  </div>
+  <div class="details">
+    <section>
+      <h2>灌电流 vs 拉电流</h2>
+      <table><thead><tr><th scope="col">写法</th><th scope="col">脚的状态</th><th scope="col">能带多大</th></tr></thead><tbody>
+        <tr><td>P1.0 = 0（灌）</td><td>内部 MOS 把脚拉到地</td><td>单脚十几毫安没问题，整片建议不超过 70mA</td></tr>
+        <tr><td>P1.0 = 1（拉）</td><td>只有一只很弱的内部上拉</td><td>几十微安级，带灯基本不亮</td></tr>
+      </tbody></table>
+      <div class="callout"><strong>P0 口特殊：</strong>它内部没有上拉，是开漏的。当普通 I/O 用要外接上拉电阻——你板子上的 <strong>RN1（8×10k 排阻）</strong>就是干这个的。</div>
+    </section>
+    <section>
+      <h2>你这块板上关于灯的真相</h2>
+      <p class="fine">板载的三颗灯各有各的活：</p>
+      <ul class="steps">
+        <li><strong>LED1 / LED2</strong>：接在 CH340 的 TXD / RXD 上，是<strong>收发指示灯</strong>，下载或串口通信时会闪。它们不归程序管。</li>
+        <li><strong>LED3</strong>：电源指示灯，通电就亮。</li>
+        <li><strong>想做"1 秒闪灯"</strong>：得自己接一颗。从排针取 <code>5V</code> 和 <code>P1.0</code>，串 1kΩ 电阻和 LED，阳极朝 5V、阴极朝 P1.0。</li>
+      </ul>
+      <div class="callout bad"><strong>方向别接反：</strong>LED 长脚（阳极）朝 VCC，短脚（阴极）朝单片机。接反了程序怎么写都不亮，还以为是代码问题。</div>
+    </section>
+  </div>
+</section>
+
+<!-- ===== 视图：排针与上拉 ===== -->
+<section class="view" id="v-header">
+  <div class="intro">
+    <span class="kicker">07 / 排针与上拉</span>
+    <h1>把单片机的脚全引出来</h1>
+    <p>芯片是 LQFP44 贴片，脚细得没法焊线。<strong>H1（20P）和 H2（22P）</strong>把 P0~P4 的每个 I/O、还有 VCC 和 GND，都变成 2.54mm 的插针，方便插杜邦线、接模块、量电压。</p>
+  </div>
+  <div class="controls">
+    <fieldset><legend>P0 口的上拉排阻 RN1</legend><div class="seg">
+      <button type="button" id="hd-pull" aria-pressed="true">装着（8×10k）</button>
+    </div></fieldset>
+  </div>
+  <div class="grid">
+    <figure class="instrument">
+      <div class="worktop"><h2>排针与 P0 上拉</h2><span class="tag">H1 / H2 / RN1</span></div>
+      <div class="canvas">
+        <svg class="diagram" viewBox="0 0 780 320" role="img" aria-label="P0 口经排阻上拉到 5V，其余 I/O 直接引到排针">
+          <rect class="box chip" x="60" y="80" width="120" height="190" rx="6"/>
+          <rect class="box" x="560" y="80" width="60" height="190" rx="4"/>
+          <path class="wire" d="M180 130H560M180 160H560M180 190H560M180 220H560M180 250H560"/>
+          <path class="wire" d="M330 130V114M330 92V68H420"/>
+          <rect class="box" x="318" y="92" width="24" height="22" rx="2"/>
+          <g class="label-mono">
+            <text x="120" y="72" text-anchor="middle" class="tiny">U2 · STC89C52RC</text>
+            <text x="590" y="72" text-anchor="middle" class="tiny">H1 / H2</text>
+            <text x="426" y="64" class="tiny">VCC 5V</text>
+            <text x="352" y="86" class="tiny">RN1 10k（其余 7 路相同）</text>
+            <text x="440" y="126" class="tiny">P0.0</text>
+            <text x="440" y="156" class="tiny">P0.1</text>
+            <text x="440" y="186" class="tiny">P0.2</text>
+            <text x="440" y="216" class="tiny">P0.3</text>
+            <text x="440" y="246" class="tiny">P1.0</text>
+            <text x="390" y="300" text-anchor="middle" class="tiny">排针只是把脚延长出来，丝印对着网络名</text>
+          </g>
+          <g id="hd-pullflow" class="charge">
+            <path class="flow" d="M330 122V96"/>
+            <path class="trail" d="M330 122V96"/>
+          </g>
+          <text x="230" y="285" class="tiny" id="hd-note">P0 有上拉，能稳稳读回高电平</text>
+        </svg>
+      </div>
+      <figcaption><span>排针本身不带任何逻辑，它只是"延长线"。</span></figcaption>
+    </figure>
+    <section class="instrument meter">
+      <div class="meter-top"><h2>在 P0.0 上读一次</h2><span class="tag" id="hd-tag">稳定</span></div>
+      <div class="meter-body">
+        <div class="screen"><span class="tag">P0.0 读回值</span><span class="volts" id="hd-read">1（高电平 5.0 V）</span></div>
+        <dl class="kv">
+          <dt>上拉电阻</dt><dd id="hd-r">10 kΩ 在位</dd>
+          <dt>引脚内部</dt><dd>开漏，没有上拉</dd>
+          <dt>能不能直接带灯</dt><dd id="hd-drive">不能，要先拉高电平</dd>
+        </dl>
+        <p class="explain fine" id="hd-explain">写 1 时靠外部 10k 把脚拉到 5V，读回来才是 1。</p>
+      </div>
+      <div class="note"><strong id="hd-title">P0 为什么特殊</strong><span id="hd-text">P0 是"地址/数据复用口"，当年设计成开漏是为了带总线。所以它天生没有上拉，当普通 I/O 用必须外接。</span></div>
+    </section>
+  </div>
+  <div class="details">
+    <section>
+      <h2>板上引了哪些脚</h2>
+      <table><thead><tr><th scope="col">接口</th><th scope="col">规格</th><th scope="col">引出的内容</th></tr></thead><tbody>
+        <tr><td>H1</td><td>1×20P，2.54mm</td><td>P2 口、P3 口的一部分、P4 口</td></tr>
+        <tr><td>H2</td><td>1×22P，2.54mm</td><td>P0 口、P1 口、P2 口剩余脚</td></tr>
+        <tr><td>RN1</td><td>16P8 排阻，10k</td><td>给 P0.0~P0.7 做上拉</td></tr>
+      </tbody></table>
+      <p class="fine" style="margin-top:8px">具体第几脚是哪个网络，以板上丝印和 EDA 里的网络名为准；不同版本改过。之前那份测量页里写的 H1-18 = GND、H1-19 = VCC 就属于这类现场信息。</p>
+    </section>
+    <section>
+      <h2>用排针做实验的三条经验</h2>
+      <ol class="steps">
+        <li><strong>先接地再碰信号</strong>：杜邦线插拔时先接 GND，最后接信号，能避免静电和瞬间冲击。</li>
+        <li><strong>别把 5V 直接怼到 I/O</strong>：虽然 51 能扛，但脚是输出低电平时，等于用 5V 短路它，会发热。</li>
+        <li><strong>量电压用排针，别戳贴片脚</strong>：LQFP44 脚距 0.8mm，表笔一滑就短路两脚。</li>
+      </ol>
+    </section>
+  </div>
+</section>
+
+<!-- ===== 视图：整板联调 ===== -->
+<section class="view" id="v-run">
+  <div class="intro">
+    <span class="kicker">08 / 整板联调</span>
+    <h1>写段代码，让灯 1 秒亮、1 秒灭</h1>
+    <p>前面八块全部就位，现在让它们一起工作：5V 进来 → 复位放行 → 晶振起振 → 程序从 0000H 开跑 → 定时器每 50ms 中断一次 → 数到 20 次翻转一次 P1.0 → 灯亮一秒、灭一秒。</p>
+  </div>
+  <div class="controls">
+    <fieldset><legend>运行</legend><div class="seg">
+      <button type="button" id="run-toggle" aria-pressed="false">▶ 上电运行</button>
+      <button type="button" id="run-step" aria-pressed="false">单步 +250ms</button>
+      <button type="button" id="run-reset" aria-pressed="false">↻ 复位</button>
+    </div></fieldset>
+    <fieldset><legend>怎么写</legend><div class="seg">
+      <button type="button" data-mode="timer" aria-pressed="true">定时器中断</button>
+      <button type="button" data-mode="delay" aria-pressed="false">死等延时</button>
+    </div></fieldset>
+    <fieldset><legend>亮/灭各多久</legend>
+      <div class="row"><input class="grow" id="run-half" type="range" min="100" max="2000" step="100" value="1000" aria-label="亮灭时长毫秒"><span class="mono" id="run-halfout">1000 ms</span></div>
+    </fieldset>
+  </div>
+  <div class="grid">
+    <figure class="instrument">
+      <div class="worktop"><h2>板子上的电流</h2><span class="tag" id="run-tag">未上电</span></div>
+      <div class="canvas" style="padding:6px 10px">
+        <svg class="wave" id="run-board" viewBox="0 0 780 330" role="img" aria-label="整板示意图：USB 供电、稳压、CH340、单片机、晶振、复位按键、外接 LED"></svg>
+      </div>
+      <figcaption><span class="key"><b class="pos">●</b>有电流</span><span class="key"><b style="color:var(--amber)">●</b>外接 LED</span><span>示意布局，不是真实封装位置。</span></figcaption>
+    </figure>
+    <section class="instrument meter">
+      <div class="meter-top"><h2>示波器 · P1.0</h2><span class="tag" id="run-scope">— —</span></div>
+      <div class="meter-body" style="gap:9px">
+        <svg class="wave" id="run-wave" viewBox="0 0 340 150" role="img" aria-label="P1.0 电平随时间变化的方波" style="border:1px solid var(--line);border-radius:6px"></svg>
+        <dl class="kv">
+          <dt>已运行</dt><dd id="run-time">0.00 s</dd>
+          <dt>定时器中断</dt><dd id="run-isr">0 次</dd>
+          <dt>P1.0</dt><dd id="run-level">高</dd>
+          <dt>灯</dt><dd id="run-ledstate">灭</dd>
+          <dt>整板电流</dt><dd id="run-current">—</dd>
+        </dl>
+      </div>
+      <div class="note"><strong id="run-note-title">等待上电</strong><span id="run-note">点"上电运行"。复位结束大概要 120ms，之后程序才开始跑。</span></div>
+    </section>
+  </div>
+
+  <div class="lesson">
+    <h2>这段代码</h2>
+    <div class="seg" style="margin:10px 0 8px">
+      <button type="button" data-code="timer" aria-pressed="true">定时器版</button>
+      <button type="button" data-code="delay" aria-pressed="false">延时版</button>
+    </div>
+    <pre class="code" id="run-code"></pre>
+    <p class="fine" style="margin-top:10px" id="run-code-note">定时器版：主循环空着，全靠中断翻转，1 秒的误差只取决于晶振精度。</p>
+  </div>
+
+  <div class="details">
+    <section>
+      <h2>烧进去的完整流程</h2>
+      <ol class="steps">
+        <li>Keil 里建工程，选 STC89C52RC，编译出 <code>.hex</code>。</li>
+        <li>打开 STC-ISP，选芯片型号、选 COM 口、打开 hex 文件。</li>
+        <li>点"下载"→ 再给板子<strong>断电重上电</strong>（或让 RTS 帮你复位）。</li>
+        <li>看到"操作成功"，板子自动运行新程序。</li>
+      </ol>
+      <div class="callout"><strong>LED 接在哪儿：</strong>P1.0 在排针上引出来了。5V ——1kΩ—— LED 阳极，LED 阴极 —— P1.0。程序写 0，灯亮。</div>
+    </section>
+    <section>
+      <h2>灯不亮，按这个顺序查</h2>
+      <ol class="steps">
+        <li><strong>量 VCC</strong>：排针上 5V 对 GND 有没有 5V，没有就是电源段的事。</li>
+        <li><strong>看复位</strong>：RST 是不是一直高？一直按着复位的板子永远不跑。</li>
+        <li><strong>看时钟</strong>：晶振有没有虚焊，两颗 20pF 有没有装错。</li>
+        <li><strong>看程序</strong>：写的是 P1.0 还是 P1？<code>P1 = 0x00</code> 是整口一起拉低。</li>
+        <li><strong>看灯的方向</strong>：阳极阴极接反，程序再对也不亮。</li>
+      </ol>
+      <div class="callout green"><strong>为什么会闪：</strong>灯亮 → 定时器在后台默默数 20 次 → 时间到 → 翻转一次。看起来是"1 秒"，本质是 20 次 50ms 的累加。</div>
+    </section>
+  </div>
+</section>
+
+<!-- ===== 视图：体检 ===== -->
+<section class="view" id="v-check">
+  <div class="intro">
+    <span class="kicker">09 / 原理图体检</span>
+    <h1>打板之前，这几处先改掉</h1>
+    <p>这是从你 <code>P1.esch2</code> 里读出来的实际情况，不是我编的。前三条属于"必须改"，后面是给你做参考的判断。</p>
+  </div>
+  <div class="lesson" style="border-top:0;margin-top:12px;padding-top:0">
+    <h2>必须改</h2>
+    <table><thead><tr><th scope="col">问题</th><th scope="col">证据</th><th scope="col">怎么改</th></tr></thead><tbody>
+      <tr><td><strong>位号 C1 重复</strong></td><td>两颗 10µF 同叫 C1：一颗在复位（640,705），一颗在电源（695,515）</td><td>EDA 里跑一次"重新编号 / Annotate"，BOM 和贴片图才不会错</td></tr>
+      <tr><td><strong>位号 Q3 重复</strong></td><td>两颗 AO3401（P 沟道 MOS）都叫 Q3</td><td>同上，改成 Q2 / Q3</td></tr>
+      <tr><td><strong>位号 R8 重复且阻值不同</strong></td><td>一颗 47k（190,330）、一颗 10k（160,265）</td><td>同号不同值最危险，贴片时必然错一个</td></tr>
+    </tbody></table>
+    <h2 style="margin-top:22px">建议核对</h2>
+    <table><thead><tr><th scope="col">项</th><th scope="col">现状</th><th scope="col">说明</th></tr></thead><tbody>
+      <tr><td>板载 LED 的用途</td><td>LED1/LED2 接在 TXD/RXD 上，LED3 是电源灯</td><td>没有一颗 LED 是接在 I/O 上的，做"闪灯"实验要从排针外接</td></tr>
+      <tr><td>串口小电路</td><td>CH340N 旁边有 Q3×2、R6/R8/R9/R12、C10</td><td>看结构像是 RTS 参与的一键下载或电平转换，但位号乱，建议逐个点开确认后再飞线</td></tr>
+      <tr><td>晶振</td><td>X1 11.0592MHz + C11/C12</td><td>两颗负载电容建议明确标 20pF，BOM 里别留空值</td></tr>
+      <tr><td>AMS1117 位号</td><td>稳压芯片被编成了 Q1</td><td>习惯上应是 U 开头，不影响功能，但看 BOM 容易误会成三极管</td></tr>
+      <tr><td>排针规格</td><td>H1 = 1×20P，H2 = 1×22P</td><td>两块排针引脚数不同，画 PCB 时别套错封装</td></tr>
+    </tbody></table>
+    <div class="callout"><strong>为什么我盯这些：</strong>位号重复不会影响画图，但会直接影响 BOM、贴片和后面调试——板子回来发现两颗不同阻值的电阻都叫 R8，你就得靠猜。</div>
+  </div>
+</section>
+
+</main>
+
+<script>
+"use strict";
+/* ================= 基础工具 ================= */
+const $ = (s, r) => (r || document).querySelector(s);
+const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+const fmt = (n, d) => n.toFixed(d === undefined ? 2 : d);
+
+/* ================= 路由与导航 ================= */
+const VIEWS = [
+  ["overview", "总览"], ["power", "① 电源输入"], ["reg", "② 3.3V 稳压"], ["uart", "③ 串口下载"],
+  ["reset", "④ 复位"], ["clock", "⑤ 时钟"], ["io", "⑥ I/O 与灯"], ["header", "⑦ 排针"],
+  ["run", "⑧ 整板联调"], ["check", "⑨ 体检"]
+];
+const tabs = $("#tabs");
+for (const [id, name] of VIEWS) {
+  const a = document.createElement("a");
+  a.href = "#" + id;
+  a.textContent = name;
+  a.dataset.view = id;
+  tabs.appendChild(a);
+}
+const cards = $("#cardlist");
+const CARDS = [
+  ["power", "①", "电源输入", "USB-C、保险丝、自锁开关：先把 5V 安全送上板"],
+  ["reg", "②", "5V → 3.3V", "AMS1117 线性降压，多余电压变热"],
+  ["uart", "③", "USB 转串口", "CH340N 把电脑变成串口，程序从这里进去"],
+  ["reset", "④", "复位电路", "RST 拉高一下，程序从头开始"],
+  ["clock", "⑤", "时钟", "11.0592MHz，12 分频成 1.085µs"],
+  ["io", "⑥", "I/O 与灯", "写 0 灌电流点亮，写 1 灭"],
+  ["header", "⑦", "排针与上拉", "把脚引出来，P0 靠 10k 排阻上拉"],
+  ["run", "⑧", "整板联调", "跑一段真代码，灯 1 秒亮灭"],
+  ["check", "⑨", "原理图体检", "位号重复等打板前必修项"]
+];
+for (const [id, no, title, desc] of CARDS) {
+  const a = document.createElement("a");
+  a.className = "card";
+  a.href = "#" + id;
+  a.innerHTML = `<em>${no}</em><b>${title}</b><span>${desc}</span>`;
+  cards.appendChild(a);
+}
+function show() {
+  const id = (location.hash || "#overview").slice(1);
+  const valid = VIEWS.some(v => v[0] === id);
+  const target = valid ? id : "overview";
+  $$(".view").forEach(v => v.classList.toggle("on", v.id === "v-" + target));
+  $$("nav.tabs a").forEach(a => {
+    if (a.dataset.view === target) a.setAttribute("aria-current", "page");
+    else a.removeAttribute("aria-current");
+  });
+  window.scrollTo({ top: 0, behavior: "instant" in window ? "instant" : "auto" });
+  if (target === "run") requestAnimationFrame(drawRun);
+  if (target === "reset" && !rs.played) { rs.played = true; $("#rs-replay").click(); }
+}
+window.addEventListener("hashchange", show);
+
+/* ================= 01 电源 ================= */
+const pw = { usb: true, sw: true, blown: false };
+function renderPower() {
+  const on = pw.usb && pw.sw && !pw.blown;
+  const vinOk = pw.usb && !pw.blown;
+  $("#pw-vcc").textContent = on ? "约 5.0 V" : "约 0 V";
+  $("#pw-cur").textContent = pw.blown ? "0 mA（已断开）" : (on ? "约 12 mA" : (pw.usb ? "0 mA" : "0 mA"));
+  $("#pw-fuse").textContent = pw.blown ? "已动作（断开）" : "正常导通";
+  $("#pw-swlabel").textContent = pw.sw ? "已导通" : "已断开";
+  $("#pw-sw").textContent = pw.sw ? "已按下（通）" : "已弹起（断）";
+  $("#pw-sw").setAttribute("aria-pressed", pw.sw ? "true" : "false");
+  $("#pw-usb").textContent = pw.usb ? "已插入" : "已拔出";
+  $("#pw-usb").setAttribute("aria-pressed", pw.usb ? "true" : "false");
+  $("#pw-short").setAttribute("aria-pressed", pw.blown ? "true" : "false");
+  $("#pw-short").textContent = pw.blown ? "已短路（保险丝动作）" : "模拟输出短路";
+  $("#pw-flow").hidden = !on;
+  $("#pw-return").hidden = !on;
+  if (on && !pw.wasOn) {
+    $("#pw-charge").hidden = false;
+    clearTimeout(pw.ct);
+    pw.ct = setTimeout(() => { $("#pw-charge").hidden = true; }, 1300);
+  } else if (!on) {
+    clearTimeout(pw.ct);
+    $("#pw-charge").hidden = true;
+  }
+  pw.wasOn = on;
+  let title, text, ex;
+  if (!pw.usb) { title = "线都没插"; text = "USB 没有供电，整块板是靠外部电源才可能活的。量到 0V 是正常的。"; ex = "先把线插上。"; }
+  else if (pw.blown) { title = "保险丝动作了"; text = "输出短路 → 电流骤增 → F1 发热断开。它凉下来会自己恢复，但短路的原因还在，别反复试。"; ex = "这就是保险丝存在的意义：宁可断自己，不烧电脑。"; }
+  else if (!pw.sw) { title = "开关断开，全板没电"; text = "开关前有 5V，开关后 0V。此时单片机不工作，也正好是 STC 下载要的“断电”状态。"; ex = "量电压时先确认 SW2 是按下状态。"; }
+  else { title = "通路正常"; text = "5V 从 USB 正极出发，经保险丝、开关，来到 VCC 节点；地线同时回得去，回路才算成立。"; ex = "电脑已经认出这是个“要吃电的从设备”，愿意给 5V。"; }
+  $("#pw-title").textContent = title;
+  $("#pw-text").textContent = text;
+  $("#pw-explain").textContent = ex;
+  $$("#pw-flow .trail, #pw-return .trail, #pw-charge .trail").forEach(p => p.hidden = !$("#pw-anim").checked);
+}
+$("#pw-usb").addEventListener("click", () => { pw.usb = !pw.usb; if (!pw.usb) pw.blown = false; renderPower(); });
+$("#pw-sw").addEventListener("click", () => { pw.sw = !pw.sw; renderPower(); });
+$("#pw-short").addEventListener("click", () => {
+  if (!pw.usb || !pw.sw) { pw.usb = true; pw.sw = true; }
+  pw.blown = !pw.blown; renderPower();
+});
+$("#pw-anim").addEventListener("change", renderPower);
+
+/* ================= 02 稳压 ================= */
+function renderReg() {
+  const ma = +$("#rg-load").value;
+  const heat = 1.7 * ma / 1000;
+  const rise = heat * 50;
+  $("#rg-loadout").textContent = ma + " mA";
+  $("#rg-heat").textContent = heat.toFixed(2) + " W";
+  $("#rg-temp").textContent = "约 +" + Math.round(rise) + " ℃";
+  $("#rg-heatlabel").textContent = "发热 ≈ " + heat.toFixed(2) + " W";
+  $("#rg-bar").style.width = Math.min(100, heat / 1.7 * 100) + "%";
+  $("#rg-bar").classList.toggle("hot", heat > 0.9);
+  let title, text, ex;
+  if (ma <= 200) { title = "稳稳的 3.3V"; text = "只要输入高于 4.4V 左右，输出就钉在 3.3V。"; ex = ma + " mA 时芯片自己吃掉 " + heat.toFixed(2) + " W，摸上去温温的，正常。"; }
+  else if (ma <= 500) { title = "开始有点烫"; text = "线性稳压的效率只有 3.3/5 = 66%，剩下的都变成热。"; ex = ma + " mA 已经 " + heat.toFixed(2) + " W，铺铜小的话手能明显感觉到热。"; }
+  else { title = "快到极限了"; text = "SOT-223 没有额外散热时，长时间超过 1W 容易触发热保护，输出往下掉。"; ex = ma + " mA → " + heat.toFixed(2) + " W。要带这么大负载，换 DC-DC。"; }
+  $("#rg-title").textContent = title;
+  $("#rg-text").textContent = text;
+  $("#rg-explain").textContent = ex;
+  $("#rg-out").textContent = "3.30 V";
+}
+$("#rg-load").addEventListener("input", renderReg);
+
+/* ================= 03 串口 ================= */
+const UA_STEPS = [
+  { t: "① 电脑识别", d: "插上 USB，电脑枚举出一个 COM 口（CH340 驱动）", flows: [], ms: 900 },
+  { t: "② 拉低 RTS", d: "下载器拉 RTS，经板上那组小电路让单片机复位", flows: ["#ua-rts"], ms: 800 },
+  { t: "③ 进下载模式", d: "复位后 STC 的引导程序先跑，它在等串口说话", flows: [], ms: 900 },
+  { t: "④ 发数据", d: "电脑经 USB 把 hex 一帧帧送给 CH340，CH340 转成 TTL 从 TXD 发给 P3.0", flows: ["#ua-flow1", "#ua-flow2"], ms: 1200 },
+  { t: "⑤ 校验应答", d: "单片机从 P3.1 回一个应答，CH340 转回 USB 给电脑", flows: ["#ua-flow3", "#ua-flow4"], ms: 1000 },
+  { t: "⑥ 跳转用户程序", d: "烧写完成，单片机复位一次，从你的 main 开始跑", flows: [], ms: 900 }
+];
+let uaTimer = null, uaIndex = 0;
+function uaRender(idx, append) {
+  const step = UA_STEPS[idx];
+  $$("#v-uart [id^=ua-flow], #ua-rts").forEach(g => g.hidden = true);
+  if (step) step.flows.forEach(f => { const el = $(f); if (el) el.hidden = false; });
+  $("#ua-phase").textContent = step ? step.t : "待机";
+  const log = $("#ua-log");
+  if (append) { const d = document.createElement("div"); d.className = "ok"; d.textContent = step.t + " · " + step.d; log.appendChild(d); log.scrollTop = log.scrollHeight; }
+  if (!append) { log.innerHTML = ""; UA_STEPS.slice(0, idx + 1).forEach(s => { const d = document.createElement("div"); d.className = "ok"; d.textContent = s.t; log.appendChild(d); }); }
+  $("#ua-explain").textContent = step ? step.d : "点“播放一次下载”，看程序从电脑搬进单片机要经过哪几步。";
+}
+function uaPlay() {
+  if (uaTimer) { clearTimeout(uaTimer); uaTimer = null; }
+  uaIndex = 0;
+  $("#ua-log").innerHTML = "";
+  $("#ua-play").textContent = "■ 停止";
+  $("#ua-play").setAttribute("aria-pressed", "true");
+  const tick = () => {
+    uaRender(uaIndex, true);
+    const ms = UA_STEPS[uaIndex].ms;
+    uaIndex++;
+    if (uaIndex < UA_STEPS.length) uaTimer = setTimeout(tick, ms);
+    else uaTimer = setTimeout(() => { uaStop(); $("#ua-phase").textContent = "下载完成"; }, ms);
+  };
+  tick();
+}
+function uaStop() {
+  if (uaTimer) clearTimeout(uaTimer);
+  uaTimer = null;
+  $("#ua-play").textContent = "▶ 播放一次下载";
+  $("#ua-play").setAttribute("aria-pressed", "false");
+}
+$("#ua-play").addEventListener("click", () => { if (uaTimer) uaStop(); else uaPlay(); });
+$("#ua-step").addEventListener("click", () => {
+  if (uaTimer) uaStop();
+  uaRender(uaIndex % UA_STEPS.length, true);
+  uaIndex = (uaIndex + 1) % UA_STEPS.length;
+});
+$("#ua-hint").addEventListener("click", () => {
+  const b = $("#ua-hint"); const on = b.getAttribute("aria-pressed") !== "true";
+  b.setAttribute("aria-pressed", on ? "true" : "false");
+  $("#ua-explain").textContent = on
+    ? "USB 是差分信号，靠 D+/D− 两根线的电压差传数据；TTL 串口是一根线一位一位地发，收发各一根。CH340N 就是这两种语言之间的翻译官。"
+    : "点“播放一次下载”，看程序从电脑搬进单片机要经过哪几步。";
+});
+
+/* ================= 04 复位 ================= */
+const RC = 0.1;
+function rstVoltage(t, since) {
+  if (since < 0) return 5;
+  return 5 * Math.exp(-since / RC);
+}
+let rs = { since: 0.6, holding: false, played: false, t0: performance.now() };
+function drawReset() {
+  const W = 780, H = 300, L = 46, R = 26, T = 20, B = 40;
+  const span = 0.6;
+  const px = t => L + (t / span) * (W - L - R);
+  const py = v => T + (1 - v / 5) * (H - T - B);
+  let d = "";
+  const n = 240;
+  for (let i = 0; i <= n; i++) {
+    const t = (i / n) * span;
+    const v = 5 * Math.exp(-t / RC);
+    d += (i ? "L" : "M") + fmt(px(t), 1) + " " + fmt(py(v), 1);
+  }
+  const grid = [0, 1, 2, 3, 4, 5].map(v => `<line class="grid" x1="${L}" y1="${fmt(py(v), 1)}" x2="${W - R}" y2="${fmt(py(v), 1)}"/><text x="${L - 8}" y="${fmt(py(v) + 4, 1)}" text-anchor="end">${v}V</text>`).join("");
+  const ticks = [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6].map(t => `<text x="${fmt(px(t), 1)}" y="${H - 14}" text-anchor="middle">${(t * 1000).toFixed(0)}ms</text>`).join("");
+  const tc = Math.min(rs.since, span);
+  const vc = rs.holding ? 5 : 5 * Math.exp(-tc / RC);
+  const holdLine = rs.holding ? `<line x1="${L}" y1="${fmt(py(5), 1)}" x2="${W - R}" y2="${fmt(py(5), 1)}" stroke="#a63825" stroke-width="3"/>` : "";
+  $("#rs-wave").innerHTML = grid + ticks +
+    `<line x1="${L}" y1="${fmt(py(1.5), 1)}" x2="${W - R}" y2="${fmt(py(1.5), 1)}" stroke="#81958c" stroke-dasharray="5 5"/>` +
+    `<text x="${W - R}" y="${fmt(py(1.5) - 6, 1)}" text-anchor="end">复位门槛 ≈1.5V</text>` +
+    `<path d="${d}" fill="none" stroke="#a63825" stroke-width="3" stroke-linejoin="round" opacity="${rs.holding ? ".35" : "1"}"/>` +
+    holdLine +
+    `<line x1="${fmt(px(tc), 1)}" y1="${T}" x2="${fmt(px(tc), 1)}" y2="${H - B}" stroke="#81958c" stroke-dasharray="2 4" opacity=".6"/>` +
+    `<circle cx="${fmt(px(tc), 1)}" cy="${fmt(py(vc), 1)}" r="5" fill="#a63825"/>` +
+    `<text x="${L + 300}" y="${T + 18}" class="tiny">RST 对地电压（RC 放电曲线）</text>`;
+}
+function renderResetText() {
+  const holding = rs.holding;
+  const v = holding ? 5 : rstVoltage(0.2, rs.since);
+  $("#rs-volts").textContent = fmt(v) + " V";
+  $("#rs-state").textContent = holding ? "复位中" : "运行中";
+  $("#rs-state").className = "tag";
+  $("#rs-mcu").textContent = holding ? "被按住，不复位完" : "已启动";
+  $("#rs-dur").textContent = "约 120 ms";
+  $("#rs-title").textContent = holding ? "复位脚被人按住了" : "复位就是“重新开始”";
+  $("#rs-text").textContent = holding
+    ? "SW1 闭合把 C1 短路，RST 直接被 5V 顶着。只要还按着，单片机就停在复位状态，程序一步都不走。"
+    : "不是清零内存，是把 PC 拉回 0000H、寄存器回到默认值，然后重新执行你的 main。";
+  $("#rs-explain").textContent = holding
+    ? "松手之后电容重新充电，RST 再花 120ms 左右落到低电平，程序重新从头跑。"
+    : "电容充好电以后，RST 被 10k 电阻稳稳拉到 0V，程序正常跑。";
+}
+$("#rs-hold").addEventListener("click", () => {
+  rs.holding = !rs.holding;
+  if (!rs.holding) { rs.since = 0; rs.t0 = performance.now(); }
+  $("#rs-hold").setAttribute("aria-pressed", rs.holding ? "true" : "false");
+  $("#rs-hold").textContent = rs.holding ? "松开 SW1（已按住）" : "按住 SW1 复位";
+  renderResetText(); drawReset();
+});
+$("#rs-replay").addEventListener("click", () => { rs.holding = false; rs.since = 0; rs.t0 = performance.now(); $("#rs-hold").setAttribute("aria-pressed", "false"); $("#rs-hold").textContent = "按住 SW1 复位"; renderResetText(); drawReset(); });
+$("#rs-power").addEventListener("click", () => { $("#rs-replay").click(); });
+function rsLoop(now) {
+  if (!rs.holding) { const dt = (now - rs.t0) / 1000; rs.t0 = now; rs.since += dt; }
+  else rs.t0 = now;
+  if (rs.since < 0.6) { renderResetText(); drawReset(); }
+  requestAnimationFrame(rsLoop);
+}
+
+/* ================= 05 时钟 ================= */
+const CK = { f: 11.0592 };
+function renderClock() {
+  const f = CK.f;
+  const mc = 12 / f;
+  $("#ck-tag").textContent = f + " MHz";
+  $("#ck-mc").textContent = (mc).toFixed(4) + " µs";
+  $("#ck-mps").textContent = Math.round(f * 1e6 / 12).toLocaleString("en-US") + " 次";
+  const count = Math.round(0.05 / mc * 1e6);
+  $("#ck-count").textContent = count.toLocaleString("en-US");
+  const pre = 65536 - count;
+  $("#ck-th").textContent = "0x" + Math.floor(pre / 256).toString(16).toUpperCase().padStart(2, "0") + " / 0x" + (pre % 256).toString(16).toUpperCase().padStart(2, "0");
+  const baudReal = f * 1e6 / (12 * 32 * 3);
+  const err = (baudReal - 9600) / 9600 * 100;
+  $("#ck-baud").textContent = (err === 0 ? "0" : (err > 0 ? "+" : "") + err.toFixed(1)) + " %";
+  $("#ck-title").textContent = f === 11.0592 ? "为什么不是 12 MHz" : "12 MHz 的代价";
+  $("#ck-text").textContent = f === 11.0592
+    ? "12MHz 算机器周期好看（整整 1µs），但 9600 波特率会差 8.5%，串口偶尔乱码。"
+    : "机器周期刚好 1.00µs，写延时很好算；但 9600 波特率实际是 10417，误差 +8.5%，能通但不稳。";
+  $("#ck-explain").textContent = f === 11.0592
+    ? "11.0592M 是 9600×1152，正好整除，串口零误差。这就是老开发板都用它的原因。"
+    : "要串口稳，要么换回 11.0592M，要么用定时器 2 的波特率发生器重新算分频。";
+  drawClockWave();
+}
+function drawClockWave() {
+  const W = 780, H = 270;
+  const base = 150, amp = 34;
+  let s1 = "", s2 = "";
+  const cycles = 8, per = (W - 120) / cycles;
+  for (let i = 0; i <= 600; i++) {
+    const x = 60 + i / 600 * (W - 120);
+    const y = base - Math.sin(i / 600 * cycles * 2 * Math.PI) * amp;
+    s1 += (i ? "L" : "M") + fmt(x, 1) + " " + fmt(y, 1);
+  }
+  for (let c = 0; c < cycles; c++) {
+    const x0 = 60 + c * per, x1 = x0 + per;
+    const yTop = base + 70, yBot = base + 106;
+    s2 += `M${fmt(x0, 1)} ${yBot}L${fmt(x0, 1)} ${yTop}L${fmt(x0 + per / 2, 1)} ${yTop}L${fmt(x0 + per / 2, 1)} ${yBot}L${fmt(x1, 1)} ${yBot}`;
+  }
+  $("#ck-wave").innerHTML =
+    `<line x1="40" y1="${base}" x2="${W - 30}" y2="${base}" stroke="#dfe8e2"/>` +
+    `<path d="${s1}" fill="none" stroke="#177376" stroke-width="2.6"/>` +
+    `<text x="60" y="40" class="tiny">晶振两端：实际是正弦，示波器看接近正弦</text>` +
+    `<path d="${s2}" fill="none" stroke="#12654f" stroke-width="2.6"/>` +
+    `<text x="60" y="${base + 140}" class="tiny">12 分频后的机器周期：一个高 + 一个低 = 1 个周期</text>` +
+    `<text x="${W - 40}" y="${base + 140}" text-anchor="end" class="tiny">${CK.f} MHz → ${(12 / CK.f).toFixed(4)} µs</text>`;
+}
+$$("[data-freq]").forEach(b => b.addEventListener("click", () => {
+  CK.f = +b.dataset.freq;
+  $$("[data-freq]").forEach(x => x.setAttribute("aria-pressed", x === b ? "true" : "false"));
+  renderClock();
+}));
+
+/* ================= 06 I/O ================= */
+const IO = { v: 0, r: 1000 };
+function renderIO() {
+  const on = IO.v === 0;
+  const vpin = on ? 0.2 : 4.9;
+  const i = on ? Math.max(0, (5 - 2.0 - vpin) / IO.r * 1000) : 0;
+  $("#io-read").textContent = fmt(vpin) + " V · " + i.toFixed(2) + " mA";
+  $("#io-vr").textContent = on ? fmt(5 - 2.0 - vpin) + " V" : "0 V（没有电流）";
+  $("#io-state").textContent = on ? "亮" : "灭";
+  $("#io-tag").textContent = on ? "灌电流点亮" : "高电平 · 不亮";
+  $("#io-led").setAttribute("fill", on ? "#d8452f" : "#e6d7d5");
+  $("#io-led").setAttribute("stroke", on ? "#8f2a1b" : "#b08b87");
+  $("#io-flow").hidden = !on;
+  $("#io-nofow").hidden = on;
+  $("#io-explain").textContent = on
+    ? `(5 − 2.0 − ${fmt(vpin)}) ÷ ${IO.r} = ${i.toFixed(2)} mA，${i > 20 ? "已经超过单脚 20mA 的舒适区了。" : "灯珠够亮又不伤脚。"}`
+    : "脚被内部上拉到接近 5V，两端几乎没有压差，电流不到 1µA，灯不亮。";
+  $("#io-title").textContent = on ? "低电平点亮" : "高电平熄灭";
+  $("#io-text").textContent = on
+    ? "写 0 时脚被拉到 0.2V 左右，两端有压差，电流灌进芯片，灯亮。"
+    : "写 1 时脚是 4.9V，两头都是 5V，没有压差就没有电流，灯自然灭。";
+  $("#io-warn") && ($("#io-warn").textContent = "");
+}
+$$("[data-write]").forEach(b => b.addEventListener("click", () => {
+  IO.v = +b.dataset.write;
+  $$("[data-write]").forEach(x => x.setAttribute("aria-pressed", x === b ? "true" : "false"));
+  renderIO();
+}));
+$$("[data-r]").forEach(b => b.addEventListener("click", () => {
+  IO.r = +b.dataset.r;
+  $$("[data-r]").forEach(x => x.setAttribute("aria-pressed", x === b ? "true" : "false"));
+  renderIO();
+}));
+
+/* ================= 07 排针 ================= */
+const HD = { pull: true };
+function renderHeader() {
+  $("#hd-pullflow").hidden = !HD.pull;
+  $("#hd-pull").textContent = HD.pull ? "装着（8×10k）" : "拆掉了（悬空）";
+  $("#hd-pull").setAttribute("aria-pressed", HD.pull ? "true" : "false");
+  if (HD.pull) {
+    $("#hd-read").textContent = "1（高电平 5.0 V）";
+    $("#hd-tag").textContent = "稳定"; $("#hd-tag").className = "tag";
+    $("#hd-r").textContent = "10 kΩ 在位";
+    $("#hd-drive").textContent = "不能，要先拉高电平";
+    $("#hd-note").textContent = "P0 有上拉，能稳稳读回高电平";
+    $("#hd-title").textContent = "P0 为什么特殊";
+    $("#hd-text").textContent = "P0 是“地址/数据复用口”，当年设计成开漏是为了带总线。所以它天生没有上拉，当普通 I/O 用必须外接。";
+    $("#hd-explain").textContent = "写 1 时靠外部 10k 把脚拉到 5V，读回来才是 1。";
+  } else {
+    $("#hd-read").textContent = "不确定（随机 0/1）";
+    $("#hd-tag").textContent = "悬空"; $("#hd-tag").className = "tag warn";
+    $("#hd-r").textContent = "不在位";
+    $("#hd-drive").textContent = "更不能，脚是浮的";
+    $("#hd-note").textContent = "P0 悬空，读到什么全看干扰";
+    $("#hd-title").textContent = "悬空 = 猜谜";
+    $("#hd-text").textContent = "没有上拉时脚是“浮”的，手一碰、旁边一根线一动，读数就跳。这就是为什么 P0 一定要上拉。";
+    $("#hd-explain").textContent = "这也是新手最常见的“按键/传感器读数乱跳”的原因：该上拉的地方没上拉。";
+  }
+}
+$("#hd-pull").addEventListener("click", () => { HD.pull = !HD.pull; renderHeader(); });
+
+/* ================= 08 整板联调 ================= */
+const RUN = { on: false, t: 0, speed: 1, mode: "timer", half: 1.0, last: 0, hist: [] };
+const MC = 12 / 11.0592; // µs
+
+function codeText() {
+  const need = Math.round(RUN.half * 1000 / 50); // 50ms 一次
+  const cnt = Math.max(1, need);
+  if (RUN.mode === "timer") {
+    return `#include <reg52.h>
+
+sbit LED = P1^0;            // 灯接 P1.0，写 0 点亮
+
+unsigned char cnt = 0;
+
+void T0_Init(void)
+{
+    TMOD &= 0xF0;           // 定时器0，模式1（16位）
+    TMOD |= 0x01;
+    TH0 = 0x4C;             // 65536 - 46080 = 0x4C00（50ms）
+    TL0 = 0x00;
+    ET0 = 1;                // 允许 T0 中断
+    EA  = 1;                // 开总中断
+    TR0 = 1;                // 启动定时器
+}
+
+void T0_ISR(void) interrupt 1
+{
+    TH0 = 0x4C;             // 重装初值
+    TL0 = 0x00;
+    if (++cnt >= ${cnt}) {        // ${cnt} x 50ms = ${(cnt * 50)}ms
+        cnt = 0;
+        LED = ~LED;         // 每 ${(cnt * 50)}ms 翻转一次
+    }
+}
+
+void main(void)
+{
+    LED = 0;                // 上电先点亮
+    T0_Init();
+    while (1) { }           // 主循环空着，全交给中断
+}`;
+  }
+  return `#include <reg52.h>
+
+sbit LED = P1^0;
+
+void delay_ms(unsigned int ms)   // 死等，占着 CPU
+{
+    unsigned int i, j;
+    for (i = ms; i > 0; i--)
+        for (j = 114; j > 0; j--);   // 11.0592MHz 下约 1ms
+}
+
+void main(void)
+{
+    while (1) {
+        LED = 0;            // 点亮
+        delay_ms(${Math.round(RUN.half * 1000)});
+        LED = 1;            // 熄灭
+        delay_ms(${Math.round(RUN.half * 1000)});
+    }
+}`;
+}
+function codeNote() {
+  return RUN.mode === "timer"
+    ? "定时器版：主循环空着，全靠中断翻转；1 秒的准确度只取决于晶振。"
+    : "延时版：CPU 一直在数空循环，这期间干不了别的；改晶振或改优化等级，时间就变了。";
+}
+function renderCode() {
+  $("#run-code").textContent = codeText();
+  $("#run-code-note").textContent = codeNote();
+  $$("[data-code]").forEach(b => b.setAttribute("aria-pressed", b.dataset.code === RUN.mode ? "true" : "false"));
+  $$("[data-mode]").forEach(b => b.setAttribute("aria-pressed", b.dataset.mode === RUN.mode ? "true" : "false"));
+}
+function ledLevel() {
+  if (!RUN.on) return 1;
+  if (RUN.t < 0.12) return 1;              // 复位期间不跑
+  const t = RUN.t - 0.12;
+  if (RUN.mode === "timer") {
+    const isr = Math.floor(t / 0.05);
+    const n = Math.max(1, Math.round(RUN.half / 0.05));
+    return Math.floor(isr / n) % 2 === 0 ? 0 : 1;
+  }
+  return Math.floor(t / RUN.half) % 2 === 0 ? 0 : 1;
+}
+let boardKey = "";
+function drawBoard() {
+  const on = RUN.on;
+  const lvl = ledLevel();
+  const t = RUN.t;
+  const powered = on && t > 0;
+  const running = on && t > 0.12;
+  const ledOn = running && lvl === 0;
+  const key = [on, t < 0.12, running, ledOn].join("|");
+  if (key === boardKey) return;
+  boardKey = key;
+  const blocks = [
+    { x: 24, y: 118, w: 78, h: 56, t1: "USB-C", t2: "5V 进来", on: powered },
+    { x: 128, y: 130, w: 46, h: 32, t1: "F1", t2: "保险丝", on: powered },
+    { x: 200, y: 130, w: 52, h: 32, t1: "SW2", t2: "总开关", on: powered },
+    { x: 284, y: 132, w: 74, h: 28, t1: "VCC 5V", t2: "", on: powered },
+    { x: 284, y: 200, w: 74, h: 44, t1: "1117", t2: "3.3V", on: powered },
+    { x: 404, y: 118, w: 86, h: 56, t1: "CH340N", t2: "USB→串口", on: powered },
+    { x: 540, y: 96, w: 150, h: 100, t1: "STC89C52RC", t2: "11.0592MHz", on: running },
+    { x: 540, y: 216, w: 72, h: 40, t1: "X1", t2: "晶振", on: running },
+    { x: 636, y: 216, w: 54, h: 40, t1: "SW1", t2: "复位", on: powered },
+    { x: 404, y: 216, w: 86, h: 40, t1: "H1 / H2", t2: "排针", on: running }
+  ];
+  const box = blocks.map(b => {
+    const fill = b.on ? "#e4f0e8" : "#f3f5f2";
+    const stroke = b.on ? "#94b4a2" : "#d9e0da";
+    return `<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="5" fill="${fill}" stroke="${stroke}" stroke-width="1.5"/>
+      <text x="${b.x + b.w / 2}" y="${b.y + (b.t2 ? 22 : 30)}" text-anchor="middle" font-size="12" font-weight="700" fill="#192729">${b.t1}</text>
+      ${b.t2 ? `<text x="${b.x + b.w / 2}" y="${b.y + 38}" text-anchor="middle" font-size="10.5" fill="#4e6264">${b.t2}</text>` : ""}`;
+  }).join("");
+  const wires = `
+    <path d="M102 146H200M252 146H284" fill="none" stroke="#81958c" stroke-width="2.4"/>
+    <path d="M358 146H420M358 146V96H470V96H540" fill="none" stroke="#81958c" stroke-width="2.4" opacity="${powered ? 1 : .3}"/>
+    <path d="M321 190V200" fill="none" stroke="#81958c" stroke-width="2.4"/>
+    <path d="M540 160H576V216" fill="none" stroke="#81958c" stroke-width="2.4" opacity="${running ? 1 : .3}"/>
+    <path d="M690 146H726V300H180V250H540" fill="none" stroke="#81958c" stroke-width="2" stroke-dasharray="4 5" opacity=".5"/>`;
+  const led = `
+    <g>
+      <path d="M447 256V272" fill="none" stroke="#81958c" stroke-width="2"/>
+      <circle cx="447" cy="282" r="9" fill="${ledOn ? "#d8452f" : "#e6d7d5"}" stroke="${ledOn ? "#8f2a1b" : "#b08b87"}" stroke-width="1.6"/>
+      ${ledOn ? `<circle cx="447" cy="282" r="18" fill="#d8452f" opacity=".16"/>` : ""}
+      <path d="M447 291V302" fill="none" stroke="#81958c" stroke-width="2"/>
+      <text x="466" y="288" font-size="10.5" fill="#4e6264">外接 LED · P1.0</text>
+    </g>`;
+  const flow = powered ? `
+    <g stroke="#a63825" stroke-width="3" stroke-linecap="round" fill="none" opacity=".85">
+      <path d="M106 146H196M256 146H280M362 146H416"/>
+      <path class="trail" d="M106 146H196M256 146H280M362 146H416" stroke="#fff" stroke-width="1.6" stroke-dasharray="2 12"/>
+    </g>` : "";
+  const reset = (on && t < 0.12) ? `<text x="600" y="80" text-anchor="middle" font-size="11" fill="#8e541b">复位中…</text>` : "";
+  const title = !on ? "未上电" : (t < 0.12 ? "复位中" : "运行中");
+  $("#run-board").innerHTML = `
+    <rect x="10" y="70" width="760" height="240" rx="10" fill="#f2f7f3" stroke="#d6dfda" stroke-dasharray="6 6"/>
+    <text x="26" y="60" font-size="11" fill="#4e6264">STC89C52RC 最小系统板（示意）</text>
+    <text x="754" y="60" text-anchor="end" font-size="11" font-weight="700" fill="#12654f">${title}</text>
+    ${wires}${box}${led}${flow}${reset}`;
+  $("#run-tag").textContent = title;
+}
+function drawWave() {
+  const W = 340, H = 150, L = 8, R = 8, T = 12, B = 22;
+  const win = 4;
+  const tNow = Math.max(RUN.t, 0.001);
+  const start = Math.max(0, tNow - win);
+  const px = t => L + ((t - start) / win) * (W - L - R);
+  const py = v => T + (1 - v) * (H - T - B);
+  let d = "";
+  const hist = RUN.hist;
+  if (hist.length > 1) {
+    for (let i = 0; i < hist.length; i++) {
+      const [t, v] = hist[i];
+      if (t < start - 0.1) continue;
+      d += (d ? "L" : "M") + fmt(px(t), 1) + " " + fmt(py(v), 1);
+    }
+  }
+  const grid = [0, 1].map(v => `<line x1="${L}" y1="${fmt(py(v), 1)}" x2="${W - R}" y2="${fmt(py(v), 1)}" stroke="#e3ebe5"/><text x="${L + 2}" y="${fmt(py(v) - 3, 1)}" font-size="9" fill="#81958c">${v ? "5V" : "0V"}</text>`).join("");
+  const span = `${(tNow).toFixed(1)} s`;
+  $("#run-wave").innerHTML = grid + (d ? `<path d="${d}" fill="none" stroke="#12654f" stroke-width="2"/>` : "") +
+    `<text x="${W - R}" y="${H - 6}" text-anchor="end" font-size="9" fill="#81958c">${start.toFixed(1)}s → ${span}</text>`;
+}
+function drawRun() {
+  const lvl = ledLevel();
+  const running = RUN.on && RUN.t > 0.12;
+  const isr = running ? Math.floor((RUN.t - 0.12) / 0.05) : 0;
+  $("#run-time").textContent = RUN.t.toFixed(2) + " s";
+  $("#run-isr").textContent = isr.toLocaleString("en-US") + " 次";
+  $("#run-level").textContent = lvl ? "高（约 4.9V）" : "低（约 0.2V）";
+  $("#run-ledstate").textContent = running && lvl === 0 ? "亮" : "灭";
+  $("#run-current").textContent = RUN.on ? (running ? (lvl === 0 ? "约 15 mA" : "约 12 mA") : "约 12 mA") : "—";
+  $("#run-scope").textContent = RUN.on ? (running ? "运行中" : "复位") : "— —";
+  drawWave();
+  drawBoard();
+}
+function runTick(now) {
+  if (RUN.on) {
+    if (!RUN.last) RUN.last = now;
+    const dt = Math.min(0.1, (now - RUN.last) / 1000);
+    RUN.last = now;
+    RUN.t += dt * RUN.speed;
+    RUN.hist.push([RUN.t, ledLevel()]);
+    while (RUN.hist.length > 4000) RUN.hist.shift();
+    drawRun();
+  } else {
+    RUN.last = now;
+  }
+  requestAnimationFrame(runTick);
+}
+$("#run-toggle").addEventListener("click", () => {
+  RUN.on = !RUN.on;
+  if (RUN.on) { RUN.t = 0; RUN.hist = []; RUN.last = 0; }
+  $("#run-toggle").textContent = RUN.on ? "⏸ 暂停" : "▶ 上电运行";
+  $("#run-toggle").setAttribute("aria-pressed", RUN.on ? "true" : "false");
+  $("#run-note-title").textContent = RUN.on ? "正在运行" : "已暂停";
+  $("#run-note").textContent = RUN.on
+    ? (RUN.mode === "timer" ? "定时器每 50ms 中断一次，数到阈值就翻转 P1.0。主循环其实是空的。" : "CPU 在 delay_ms 里空转，除了数数什么都不干。")
+    : "已暂停，时间不再往前走。点“上电运行”继续。";
+  drawRun();
+});
+$("#run-step").addEventListener("click", () => {
+  if (!RUN.on) {
+    RUN.on = true; RUN.t = 0; RUN.hist = [];
+    $("#run-toggle").textContent = "⏸ 暂停";
+    $("#run-toggle").setAttribute("aria-pressed", "true");
+    $("#run-note-title").textContent = "单步观察中";
+    $("#run-note").textContent = "每点一次时间往前走 250ms。0–120ms 是复位，之后才轮到程序；大格 1s，所以一次亮灭要按四下。";
+  }
+  RUN.t += 0.25;
+  RUN.hist.push([RUN.t, ledLevel()]);
+  drawRun();
+});
+$("#run-reset").addEventListener("click", () => {
+  RUN.t = 0; RUN.hist = []; RUN.last = 0;
+  $("#run-note-title").textContent = "已复位";
+  $("#run-note").textContent = "RST 被拉高 120ms，然后程序从 0000H 重新开始。灯会先亮，因为 main 第一句就是 LED = 0。";
+  drawRun();
+});
+$("#run-half").addEventListener("input", e => {
+  RUN.half = +e.target.value / 1000;
+  $("#run-halfout").textContent = e.target.value + " ms";
+  renderCode();
+  drawRun();
+});
+$$("[data-mode]").forEach(b => b.addEventListener("click", () => {
+  RUN.mode = b.dataset.mode;
+  renderCode();
+  drawRun();
+}));
+$$("[data-code]").forEach(b => b.addEventListener("click", () => {
+  RUN.mode = b.dataset.code;
+  renderCode();
+}));
+
+/* ================= 初始化 ================= */
+renderPower();
+renderReg();
+renderIO();
+renderHeader();
+renderClock();
+renderResetText();
+drawReset();
+renderCode();
+show();
+renderPower();
+requestAnimationFrame(rsLoop);
+requestAnimationFrame(runTick);
+</script>
+</body>
+</html>
