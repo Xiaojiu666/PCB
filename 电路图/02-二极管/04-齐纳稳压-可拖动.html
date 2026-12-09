@@ -1,0 +1,375 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>齐纳二极管：拖一下，看它怎么把电压按住</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#f5f7fa;color:#1f2733;
+       font-family:"Microsoft YaHei","PingFang SC","Noto Sans CJK SC","Segoe UI",sans-serif;
+       -webkit-font-smoothing:antialiased}
+  .wrap{max-width:1180px;margin:0 auto;padding:30px 24px 64px}
+  h1{font-size:27px;margin:0 0 8px;letter-spacing:.2px}
+  .sub{color:#6b7785;font-size:15px;margin:0 0 24px;line-height:1.6}
+
+  .ctrl{display:flex;gap:26px;flex-wrap:wrap;align-items:flex-end;
+        background:#fff;border:1px solid #e4e9f0;border-radius:12px;padding:18px 20px;margin-bottom:22px}
+  .row{display:flex;flex-direction:column;gap:8px;flex:1 1 300px;min-width:260px}
+  .row .lab{display:flex;justify-content:space-between;align-items:baseline;font-size:14px;color:#4a5563}
+  .row .lab b{font-size:19px;color:#2b6cb0;font-variant-numeric:tabular-nums}
+  input[type=range]{width:100%;accent-color:#2b6cb0;height:26px;cursor:pointer}
+  button{font:15px/1 inherit;padding:11px 18px;border-radius:9px;border:1px solid #2b6cb0;
+         background:#2b6cb0;color:#fff;cursor:pointer;white-space:nowrap}
+  button:hover{background:#245a94}
+
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:22px}
+  @media(max-width:900px){.grid{grid-template-columns:1fr}}
+  .card{background:#fff;border:1px solid #e4e9f0;border-radius:12px;overflow:hidden}
+  .card h2{font-size:15.5px;margin:0;padding:14px 18px;border-bottom:1px solid #eef1f5;font-weight:600}
+  .tag{display:inline-block;width:22px;height:22px;line-height:22px;text-align:center;
+       border-radius:6px;color:#fff;font-size:13px;margin-right:8px;vertical-align:1px}
+  .tag.ok{background:#2f855a}
+  .tag.bad{background:#c05621}
+  .card svg{display:block;width:100%;height:auto;background:#fbfbfd}
+
+  .readout{padding:14px 18px 16px;border-top:1px solid #eef1f5}
+  .big{font-size:30px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.5px}
+  .big.g{color:#2f855a}.big.r{color:#d64545}.big.o{color:#c05621}
+  .line{display:flex;gap:18px;flex-wrap:wrap;font-size:13.5px;color:#6b7785;margin-top:8px}
+  .line b{color:#2f3a4a;font-variant-numeric:tabular-nums}
+  .badge{display:inline-block;margin-top:9px;font-size:13px;padding:4px 10px;border-radius:20px;
+         background:#eef7f1;color:#2f855a}
+  .badge.warn{background:#fdf0e8;color:#c05621}
+
+  .chart{background:#fff;border:1px solid #e4e9f0;border-radius:12px;padding:16px 18px 8px}
+  .chart h2{font-size:15.5px;margin:0 0 4px;font-weight:600}
+  .chart p{font-size:13px;color:#8894a3;margin:0 0 6px}
+  .chart svg{display:block;width:100%;height:auto}
+
+  .tip{margin-top:22px;background:#fff;border:1px solid #e4e9f0;border-radius:12px;padding:20px 22px}
+  .tip h3{font-size:15.5px;margin:0 0 10px}
+  .tip p{font-size:14.5px;line-height:1.75;color:#3d4a59;margin:0 0 10px}
+  .tip p:last-child{margin-bottom:0}
+  .tip b{color:#1f2733}
+  .flow{stroke:#f0a020;stroke-width:2;stroke-dasharray:4 16;fill:none;opacity:.45;
+        animation:dash 1s linear infinite;animation-duration:var(--flowDur,1s)}
+  @keyframes dash{to{stroke-dashoffset:-20}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <h1>齐纳二极管：拖一下，看它怎么把电压按住</h1>
+  <p class="sub">左边是齐纳稳压，右边是阻值完全一样的普通分压。<span>拖滑块，看两条读数分道扬镳。</span></p>
+
+  <div class="ctrl">
+    <div class="row">
+      <div class="lab"><span>输入电压 Vin</span><b id="vinTxt">9.0 V</b></div>
+      <input type="range" id="vin" min="3" max="24" step="0.1" value="9">
+    </div>
+    <div class="row">
+      <div class="lab"><span>负载电阻 RL（越小越吃电流）</span><b id="rlTxt">1.0 kΩ</b></div>
+      <input type="range" id="rl" min="0" max="1000" step="1" value="600">
+    </div>
+    <button id="auto">自动扫一遍 ▶</button>
+  </div>
+
+  <div class="grid">
+
+    <!-- ============ A 齐纳 ============ -->
+    <div class="card">
+      <h2><span class="tag ok">A</span>齐纳稳压　R1 = 220Ω　齐纳 = 5.1V</h2>
+      <svg viewBox="0 0 520 360">
+        <!-- 主干导线 -->
+        <line x1="160" y1="78" x2="160" y2="96" stroke="#2f3a4a" stroke-width="2.6"/>
+        <line x1="160" y1="152" x2="160" y2="180" stroke="#2f3a4a" stroke-width="2.6"/>
+        <line x1="160" y1="262" x2="160" y2="292" stroke="#2f3a4a" stroke-width="2.6"/>
+        <!-- R1 -->
+        <rect x="146" y="96" width="28" height="56" fill="#fff" stroke="#2f3a4a" stroke-width="2.6"/>
+        <text x="132" y="130" font-size="14" fill="#d64545" text-anchor="end" font-weight="bold">R1 220Ω</text>
+        <!-- 输入 -->
+        <line x1="144" y1="60" x2="176" y2="60" stroke="#2f855a" stroke-width="2.6"/>
+        <line x1="160" y1="60" x2="160" y2="78" stroke="#2f855a" stroke-width="2.6"/>
+        <text x="130" y="64" font-size="14" fill="#2f855a" text-anchor="end" font-weight="bold">Vin</text>
+        <text id="aVin" x="160" y="44" font-size="15" fill="#2f855a" text-anchor="middle" font-weight="bold">9.0V</text>
+
+        <!-- 齐纳（阴极朝上） -->
+        <g id="aZener">
+          <line x1="147" y1="196" x2="173" y2="196" stroke="#2f3a4a" stroke-width="3.2"/>
+          <line x1="147" y1="196" x2="147" y2="187" stroke="#2f3a4a" stroke-width="3.2"/>
+          <line x1="173" y1="196" x2="173" y2="205" stroke="#2f3a4a" stroke-width="3.2"/>
+          <polygon points="160,196 147,226 173,226" fill="#fff" stroke="#2f3a4a" stroke-width="2.6"/>
+          <line x1="160" y1="180" x2="160" y2="196" stroke="#2f3a4a" stroke-width="2.6"/>
+          <line x1="160" y1="226" x2="160" y2="262" stroke="#2f3a4a" stroke-width="2.6"/>
+        </g>
+        <text x="196" y="206" font-size="13.5" fill="#c05621" font-weight="bold">5.1V 齐纳</text>
+        <text id="aZState" x="196" y="226" font-size="12.5" fill="#6b7785">在泄流</text>
+
+        <!-- 负载支路 -->
+        <line x1="160" y1="180" x2="370" y2="180" stroke="#2f3a4a" stroke-width="2.6"/>
+        <circle cx="160" cy="180" r="4.6" fill="#2f3a4a"/>
+        <circle cx="370" cy="180" r="4.6" fill="#2f3a4a"/>
+        <line x1="370" y1="180" x2="370" y2="212" stroke="#2f3a4a" stroke-width="2.6"/>
+        <rect x="356" y="212" width="28" height="56" fill="#fff" stroke="#2f3a4a" stroke-width="2.6"/>
+        <text x="392" y="246" font-size="14" fill="#2b6cb0" text-anchor="start" font-weight="bold">RL</text>
+        <text id="aRLtxt" x="392" y="266" font-size="13" fill="#6b7785" text-anchor="start">1.0 kΩ</text>
+        <line x1="370" y1="268" x2="370" y2="292" stroke="#2f3a4a" stroke-width="2.6"/>
+
+        <!-- 地 -->
+        <line x1="160" y1="292" x2="160" y2="302" stroke="#2f3a4a" stroke-width="2.6"/>
+        <line x1="143" y1="302" x2="177" y2="302" stroke="#2f3a4a" stroke-width="2.6"/>
+        <line x1="149" y1="310" x2="171" y2="310" stroke="#2f3a4a" stroke-width="2.6"/>
+        <line x1="154" y1="318" x2="166" y2="318" stroke="#2f3a4a" stroke-width="2.6"/>
+        <line x1="370" y1="292" x2="370" y2="302" stroke="#2f3a4a" stroke-width="2.6"/>
+        <line x1="353" y1="302" x2="387" y2="302" stroke="#2f3a4a" stroke-width="2.6"/>
+        <line x1="359" y1="310" x2="381" y2="310" stroke="#2f3a4a" stroke-width="2.6"/>
+        <line x1="364" y1="318" x2="376" y2="318" stroke="#2f3a4a" stroke-width="2.6"/>
+
+        <!-- 电流流动 -->
+        <path class="flow" d="M160 60 L160 96"/><path class="flow" d="M160 152 L160 180 L370 180 L370 212"/><path class="flow" d="M160 262 L160 292"/><path class="flow" d="M370 268 L370 292"/>
+
+        <!-- 输出标注 -->
+        <text id="aVoutTag" x="184" y="172" font-size="15" fill="#2f855a" font-weight="bold">Vout = 5.10V</text>
+      </svg>
+      <div class="readout">
+        <div><span id="aVout" class="big g">5.10 V</span></div>
+        <div class="line">
+          <span>齐纳电流 Iz <b id="aIz">12.6 mA</b></span>
+          <span>齐纳功耗 <b id="aPz">64 mW</b></span>
+          <span>负载电流 <b id="aIL">5.1 mA</b></span>
+        </div>
+        <div><span id="aBadge" class="badge">稳压中：输入怎么变，输出钉死在 5.1V</span></div>
+      </div>
+    </div>
+
+    <!-- ============ B 分压 ============ -->
+    <div class="card">
+      <h2><span class="tag bad">B</span>普通分压　R1 = 220Ω　R2 = 220Ω</h2>
+      <svg viewBox="0 0 520 360">
+        <line x1="160" y1="78" x2="160" y2="96" stroke="#2f3a4a" stroke-width="2.6"/>
+        <line x1="160" y1="152" x2="160" y2="180" stroke="#2f3a4a" stroke-width="2.6"/>
+        <line x1="160" y1="268" x2="160" y2="292" stroke="#2f3a4a" stroke-width="2.6"/>
+        <rect x="146" y="96" width="28" height="56" fill="#fff" stroke="#2f3a4a" stroke-width="2.6"/>
+        <text x="132" y="130" font-size="14" fill="#d64545" text-anchor="end" font-weight="bold">R1 220Ω</text>
+        <line x1="144" y1="60" x2="176" y2="60" stroke="#2f855a" stroke-width="2.6"/>
+        <line x1="160" y1="60" x2="160" y2="78" stroke="#2f855a" stroke-width="2.6"/>
+        <text x="130" y="64" font-size="14" fill="#2f855a" text-anchor="end" font-weight="bold">Vin</text>
+        <text id="bVin" x="160" y="44" font-size="15" fill="#2f855a" text-anchor="middle" font-weight="bold">9.0V</text>
+
+        <rect x="146" y="196" width="28" height="56" fill="#fff" stroke="#2f3a4a" stroke-width="2.6"/>
+        <text x="132" y="230" font-size="14" fill="#d64545" text-anchor="end" font-weight="bold">R2 220Ω</text>
+        <line x1="160" y1="180" x2="160" y2="196" stroke="#2f3a4a" stroke-width="2.6"/>
+        <line x1="160" y1="252" x2="160" y2="268" stroke="#2f3a4a" stroke-width="2.6"/>
+
+        <line x1="160" y1="180" x2="370" y2="180" stroke="#2f3a4a" stroke-width="2.6"/>
+        <circle cx="160" cy="180" r="4.6" fill="#2f3a4a"/>
+        <circle cx="370" cy="180" r="4.6" fill="#2f3a4a"/>
+        <line x1="370" y1="180" x2="370" y2="212" stroke="#2f3a4a" stroke-width="2.6"/>
+        <rect x="356" y="212" width="28" height="56" fill="#fff" stroke="#2f3a4a" stroke-width="2.6"/>
+        <text x="392" y="246" font-size="14" fill="#2b6cb0" text-anchor="start" font-weight="bold">RL</text>
+        <text id="bRLtxt" x="392" y="266" font-size="13" fill="#6b7785" text-anchor="start">1.0 kΩ</text>
+        <line x1="370" y1="268" x2="370" y2="292" stroke="#2f3a4a" stroke-width="2.6"/>
+
+        <line x1="160" y1="292" x2="160" y2="302" stroke="#2f3a4a" stroke-width="2.6"/>
+        <line x1="143" y1="302" x2="177" y2="302" stroke="#2f3a4a" stroke-width="2.6"/>
+        <line x1="149" y1="310" x2="171" y2="310" stroke="#2f3a4a" stroke-width="2.6"/>
+        <line x1="154" y1="318" x2="166" y2="318" stroke="#2f3a4a" stroke-width="2.6"/>
+        <line x1="370" y1="292" x2="370" y2="302" stroke="#2f3a4a" stroke-width="2.6"/>
+        <line x1="353" y1="302" x2="387" y2="302" stroke="#2f3a4a" stroke-width="2.6"/>
+        <line x1="359" y1="310" x2="381" y2="310" stroke="#2f3a4a" stroke-width="2.6"/>
+        <line x1="364" y1="318" x2="376" y2="318" stroke="#2f3a4a" stroke-width="2.6"/>
+
+        <path class="flow" d="M160 60 L160 96"/><path class="flow" d="M160 152 L160 180 L370 180 L370 212"/><path class="flow" d="M160 252 L160 292"/><path class="flow" d="M370 268 L370 292"/>
+        <text id="bVoutTag" x="184" y="172" font-size="15" fill="#c05621" font-weight="bold">Vout = 4.05V</text>
+      </svg>
+      <div class="readout">
+        <div><span id="bVout" class="big o">4.05 V</span></div>
+        <div class="line">
+          <span>负载电流 <b id="bIL">4.1 mA</b></span>
+          <span>分压比 <b>RL/(R1+RL)</b></span>
+        </div>
+        <div><span id="bBadge" class="badge warn">没有稳压元件：输入一动，输出跟着动</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ 曲线 ============ -->
+  <div class="chart">
+    <h2>输出随输入怎么变（负载就固定在当前值）</h2>
+    <p><span>横轴是输入电压，纵轴是输出电压。绿色是齐纳，橙色是普通分压 —— 两条线在某一处分手。</span></p>
+    <svg id="plot" viewBox="0 0 1100 330"></svg>
+  </div>
+
+  <!-- ============ 说明 ============ -->
+  <div class="tip">
+    <h3>齐纳到底在干什么</h3>
+    <p><b>把它想成一个泄压阀。</b>管道里的压力没到 5.1，它关着，一滴不放；压力一到 5.1，它立刻开阀放水，放多放少自动调节，反正不让压力再往上走。</p>
+    <p><b>所以它必须反着接。</b>正向接的时候它就是个普通二极管（0.7V 就通），起不到稳压作用。反向接、并且电压超过标称值，它才开始工作。</p>
+    <p><b>所以必须串一个 R1。</b>齐纳是靠"多导通一点、把多余电流泄到地"来稳住电压的。没有 R1 限流，输入一超压，齐纳瞬间过流烧掉。R1 就是那个"限流的水龙头"。</p>
+    <p><b>它的软肋也在图上：</b>输入太高时齐纳吃掉的电流很大（功耗 = 5.1V × Iz），会发烫；负载太重时 R1 喂不饱负载，齐纳根本来不及介入，输出就掉下去了。所以齐纳只适合几十毫安以内的小电流、做基准或保护，不适合当电源给功率器件供电。</p>
+  </div>
+
+</div>
+
+<script>
+(function () {
+  var R1 = 220, R2 = 220, VZ = 5.1;
+
+  var vin = document.getElementById('vin');
+  var rl  = document.getElementById('rl');
+
+  // 滑块 0..1000 对数映射到 33Ω..10kΩ
+  function rlOf(t) { return 33 * Math.pow(10000 / 33, t / 1000); }
+  function fmtR(r) {
+    return r >= 1000 ? (r / 1000).toFixed(r >= 10000 ? 0 : 1) + ' kΩ'
+                     : Math.round(r) + ' Ω';
+  }
+  function mA(x) { return x.toFixed(x < 10 ? 2 : 1) + ' mA'; }
+
+  // 齐纳：理想钳位模型
+  function calcA(V, RL) {
+    var open = V * RL / (R1 + RL);      // 齐纳不导通时会有的分压
+    var on = open >= VZ - 1e-9;
+    var vout = on ? VZ : open;
+    var iR1 = (V - vout) / R1 * 1000;
+    var iL = vout / RL * 1000;
+    var iz = Math.max(0, iR1 - iL);
+    return { vout: vout, iz: iz, iL: iL, iR1: iR1, on: on, pz: VZ * iz };
+  }
+  function calcB(V, RL) {
+    var rp = RL * R2 / (RL + R2);
+    var v = V * rp / (R1 + rp);
+    return { vout: v, iL: v / RL * 1000 };
+  }
+
+  function render() {
+    var V = parseFloat(vin.value);
+    var RL = rlOf(parseFloat(rl.value));
+    var A = calcA(V, RL), B = calcB(V, RL);
+
+    document.getElementById('vinTxt').textContent = V.toFixed(1) + ' V';
+    document.getElementById('rlTxt').textContent = fmtR(RL);
+    document.getElementById('aRLtxt').textContent = fmtR(RL);
+    document.getElementById('bRLtxt').textContent = fmtR(RL);
+    document.getElementById('aVin').textContent = V.toFixed(1) + 'V';
+    document.getElementById('bVin').textContent = V.toFixed(1) + 'V';
+
+    // A 读数
+    var av = document.getElementById('aVout');
+    av.textContent = A.vout.toFixed(2) + ' V';
+    av.className = 'big ' + (A.on ? 'g' : 'r');
+    document.getElementById('aIz').textContent = mA(A.iz);
+    document.getElementById('aPz').textContent = Math.round(A.pz) + ' mW';
+    document.getElementById('aIL').textContent = mA(A.iL);
+
+    var at = document.getElementById('aVoutTag');
+    at.textContent = 'Vout = ' + A.vout.toFixed(2) + 'V';
+    at.setAttribute('fill', A.on ? '#2f855a' : '#d64545');
+
+    var bd = document.getElementById('aBadge');
+    if (A.on) {
+      bd.className = 'badge';
+      bd.textContent = A.pz > 500
+        ? '稳压中，但齐纳已 ' + Math.round(A.pz) + ' mW，超过 0.5W 会烫手甚至烧'
+        : '稳压中：输入怎么变，输出钉死在 5.1V';
+    } else {
+      bd.className = 'badge warn';
+      bd.textContent = V < VZ
+        ? '输入还没到 5.1V，齐纳根本没开门，输出跟着输入走'
+        : '负载太重：R1 喂不饱负载，齐纳抢不到电流，输出被拽下来';
+    }
+
+    // 齐纳颜色
+    var z = document.getElementById('aZener');
+    var col = A.on ? '#c05621' : '#9aa5b1';
+    Array.prototype.forEach.call(z.querySelectorAll('line,polygon'), function (el) {
+      el.setAttribute('stroke', col);
+    });
+    document.getElementById('aZState').textContent = A.on ? '在泄流' : '截止（没开门）';
+
+    // B 读数
+    var bv = document.getElementById('bVout');
+    bv.textContent = B.vout.toFixed(2) + ' V';
+    document.getElementById('bIL').textContent = mA(B.iL);
+    document.getElementById('bVoutTag').textContent = 'Vout = ' + B.vout.toFixed(2) + 'V';
+
+    // 电流流动速度
+    var dur = Math.max(0.25, Math.min(3, 400 / Math.max(A.iR1, 0.5)));
+    document.documentElement.style.setProperty('--flowDur', dur + 's');
+
+    drawPlot(V, RL, A);
+  }
+
+  // ---------------- 曲线 ----------------
+  function drawPlot(V, RL, A) {
+    var svg = document.getElementById('plot');
+    var x0 = 62, x1 = 1058, y0 = 268, y1 = 24, VMAX = 24, VOMAX = 24;
+    function X(v) { return x0 + (v / VMAX) * (x1 - x0); }
+    function Y(v) { return y0 - (v / VOMAX) * (y0 - y1); }
+    var s = [];
+
+    // 网格
+    for (var g = 0; g <= 24; g += 4) {
+      s.push('<line x1="' + X(g) + '" y1="' + Y(0) + '" x2="' + X(g) + '" y2="' + Y(24) +
+             '" stroke="#eef1f5" stroke-width="1"/>');
+      s.push('<text x="' + X(g) + '" y="' + (Y(0) + 20) + '" font-size="12" fill="#8894a3" text-anchor="middle">' + g + 'V</text>');
+      s.push('<line x1="' + X(0) + '" y1="' + Y(g) + '" x2="' + X(24) + '" y2="' + Y(g) +
+             '" stroke="#eef1f5" stroke-width="1"/>');
+      s.push('<text x="' + (X(0) - 10) + '" y="' + (Y(g) + 4) + '" font-size="12" fill="#8894a3" text-anchor="end">' + g + '</text>');
+    }
+    s.push('<line x1="' + X(0) + '" y1="' + Y(0) + '" x2="' + X(24) + '" y2="' + Y(0) + '" stroke="#c9d2dd" stroke-width="1.5"/>');
+    s.push('<line x1="' + X(0) + '" y1="' + Y(0) + '" x2="' + X(0) + '" y2="' + Y(24) + '" stroke="#c9d2dd" stroke-width="1.5"/>');
+    s.push('<text x="' + (X(12)) + '" y="' + (Y(0) + 46) + '" font-size="12.5" fill="#6b7785" text-anchor="middle">输入电压 Vin</text>');
+
+    // 5.1V 参考线
+    s.push('<line x1="' + X(0) + '" y1="' + Y(VZ) + '" x2="' + X(24) + '" y2="' + Y(VZ) +
+           '" stroke="#2f855a" stroke-width="1.2" stroke-dasharray="5 5" opacity=".55"/>');
+    s.push('<text x="' + (X(24) - 6) + '" y="' + (Y(VZ) - 8) + '" font-size="12" fill="#2f855a" text-anchor="end">5.1V 齐纳电压</text>');
+
+    // 两条曲线
+    var pA = [], pB = [];
+    for (var v = 0.4; v <= 24.001; v += 0.2) {
+      pA.push(X(v).toFixed(1) + ',' + Y(calcA(v, RL).vout).toFixed(1));
+      pB.push(X(v).toFixed(1) + ',' + Y(calcB(v, RL).vout).toFixed(1));
+    }
+    s.push('<polyline points="' + pB.join(' ') + '" fill="none" stroke="#c05621" stroke-width="2.4" stroke-linejoin="round"/>');
+    s.push('<polyline points="' + pA.join(' ') + '" fill="none" stroke="#2f855a" stroke-width="2.8" stroke-linejoin="round"/>');
+
+    // 当前点
+    s.push('<circle cx="' + X(V) + '" cy="' + Y(A.vout) + '" r="6" fill="#2f855a" stroke="#fff" stroke-width="2"/>');
+    s.push('<circle cx="' + X(V) + '" cy="' + Y(calcB(V, RL).vout) + '" r="6" fill="#c05621" stroke="#fff" stroke-width="2"/>');
+    s.push('<line x1="' + X(V) + '" y1="' + Y(0) + '" x2="' + X(V) + '" y2="' + Y(24) +
+           '" stroke="#2b6cb0" stroke-width="1.2" stroke-dasharray="3 4" opacity=".6"/>');
+
+    // 图例
+    s.push('<rect x="' + (X(0) + 14) + '" y="' + (Y(24) + 10) + '" width="230" height="52" rx="6" fill="#fff" stroke="#e4e9f0"/>');
+    s.push('<line x1="' + (X(0) + 26) + '" y1="' + (Y(24) + 30) + '" x2="' + (X(0) + 54) + '" y2="' + (Y(24) + 30) + '" stroke="#2f855a" stroke-width="3"/>');
+    s.push('<text x="' + (X(0) + 62) + '" y="' + (Y(24) + 34) + '" font-size="12.5" fill="#3d4a59">齐纳稳压（A）</text>');
+    s.push('<line x1="' + (X(0) + 26) + '" y1="' + (Y(24) + 50) + '" x2="' + (X(0) + 54) + '" y2="' + (Y(24) + 50) + '" stroke="#c05621" stroke-width="3"/>');
+    s.push('<text x="' + (X(0) + 62) + '" y="' + (Y(24) + 54) + '" font-size="12.5" fill="#3d4a59">普通分压（B）</text>');
+
+    svg.innerHTML = s.join('');
+  }
+
+  // ---------------- 交互 ----------------
+  vin.addEventListener('input', render);
+  rl.addEventListener('input', render);
+
+  var timer = null;
+  document.getElementById('auto').addEventListener('click', function () {
+    if (timer) { clearInterval(timer); timer = null; return; }
+    var t = 0;
+    timer = setInterval(function () {
+      t += 0.012;
+      if (t >= 1) { clearInterval(timer); timer = null; t = 1; }
+      vin.value = (3 + t * 21).toFixed(1);
+      render();
+    }, 28);
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
